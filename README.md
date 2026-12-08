@@ -23,20 +23,20 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 | 項目 | 内容 |
 | --- | --- |
 | ステータス | 公開済み（非公式コミュニティリリース） |
-| 公開日 | 2026-12-01 |
-| リリースブランチ | `261201` |
-| バージョン | `26.12.011114` |
+| 公開日 | 2026-12-08 |
+| リリースブランチ | `261208` |
+| バージョン | `26.12.081320` |
 | 対応モデル | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r38523-14a07b78e9` |
-| Linux カーネル | `6.18.64` |
+| OpenWrt | `SNAPSHOT r38796-ea42d87528` |
+| Linux カーネル | `6.18.66` |
 
-LuCI のシステム情報画面（OpenWrt と Linux カーネルのバージョン表示）。
+リリース `261201` の LuCI システム情報画面（参考）。
 
 ![LN6001 の LuCI システム情報：OpenWrt SNAPSHOT r38523-14a07b78e9、Linux 6.18.64](docs/images/ln6001-system-status-261201111403.png)
 
 ### ダウンロード
 
-[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261201/firmware/FW_LN6001_v26.12.011114_community_release.img)。
+[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261208/firmware/FW_LN6001_v26.12.081320_community_release.img)。
 インストール前に [SHA256SUMS](firmware/SHA256SUMS) でダウンロードしたファイルを確認してください。
 
 ###  バックアップパーティションに切り替える方法
@@ -131,20 +131,20 @@ and everyone helping develop and test LN6001 support.
 | Item | Value |
 | --- | --- |
 | Status | Published (unofficial community release) |
-| Publication date | 2026-12-01 |
-| Release branch | `261201` |
-| Version | `26.12.011114` |
+| Publication date | 2026-12-08 |
+| Release branch | `261208` |
+| Version | `26.12.081320` |
 | Supported models | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r38523-14a07b78e9` |
-| Linux kernel | `6.18.64` |
+| OpenWrt | `SNAPSHOT r38796-ea42d87528` |
+| Linux kernel | `6.18.66` |
 
-LuCI system status showing the OpenWrt and Linux kernel versions.
+LuCI system status from release `261201`, shown for reference.
 
 ![LN6001 LuCI system status: OpenWrt SNAPSHOT r38523-14a07b78e9, Linux 6.18.64](docs/images/ln6001-system-status-261201111403.png)
 
 ### Download
 
-[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261201/firmware/FW_LN6001_v26.12.011114_community_release.img).
+[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261208/firmware/FW_LN6001_v26.12.081320_community_release.img).
 Before installation, verify your download against [SHA256SUMS](firmware/SHA256SUMS).
 
 ### Switching to the backup partition
