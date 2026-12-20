@@ -23,12 +23,18 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 | 項目 | 内容 |
 | --- | --- |
 | ステータス | 公開済み（非公式コミュニティリリース） |
-| 公開日 | 2026-12-08 |
-| リリースブランチ | `261208` |
-| バージョン | `26.12.081320` |
+| 公開日 | 2026-12-20 |
+| リリースブランチ | `261220` |
+| バージョン | `26.12.200013` |
 | 対応モデル | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r38796-ea42d87528` |
-| Linux カーネル | `6.18.66` |
+| OpenWrt | `SNAPSHOT r39547-03e16606c9` |
+| Linux カーネル | `6.18.68` |
+
+### 動作確認
+
+LN6001 1台で Community 26.12.081320 から設定を保持したままアップグレードし、起動完了の自動確認、LuCI のログイン画面、国内向けの 2.4 / 5 / 6 GHz の Wi-Fi、Auto-IPoE（MAP-E）、ルーターからの IPv4・IPv6 HTTPS 接続を確認しました。
+
+今後の確認項目は、純正ファームウェアからの新規インストール、2台構成のメッシュ復旧、接続した端末からのインターネットアクセスです。
 
 リリース `261201` の LuCI システム情報画面（参考）。
 
@@ -36,7 +42,7 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 
 ### ダウンロード
 
-[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261208/firmware/FW_LN6001_v26.12.081320_community_release.img)。
+[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261220/firmware/FW_LN6001_v26.12.200013_community_release.img)。
 インストール前に [SHA256SUMS](firmware/SHA256SUMS) でダウンロードしたファイルを確認してください。
 
 ###  バックアップパーティションに切り替える方法
@@ -131,12 +137,18 @@ and everyone helping develop and test LN6001 support.
 | Item | Value |
 | --- | --- |
 | Status | Published (unofficial community release) |
-| Publication date | 2026-12-08 |
-| Release branch | `261208` |
-| Version | `26.12.081320` |
+| Publication date | 2026-12-20 |
+| Release branch | `261220` |
+| Version | `26.12.200013` |
 | Supported models | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r38796-ea42d87528` |
-| Linux kernel | `6.18.66` |
+| OpenWrt | `SNAPSHOT r39547-03e16606c9` |
+| Linux kernel | `6.18.68` |
+
+### Verification
+
+An upgrade from Community 26.12.081320 with settings retained was tested on one LN6001. Automatic boot acknowledgement, the LuCI login page, all three Wi-Fi bands with Japan settings, Auto-IPoE using MAP-E, and IPv4 and IPv6 HTTPS from the router passed.
+
+Pending checks include fresh installation from stock firmware, mesh recovery with two routers, and Internet access from a connected client.
 
 LuCI system status from release `261201`, shown for reference.
 
@@ -144,7 +156,7 @@ LuCI system status from release `261201`, shown for reference.
 
 ### Download
 
-[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261208/firmware/FW_LN6001_v26.12.081320_community_release.img).
+[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261220/firmware/FW_LN6001_v26.12.200013_community_release.img).
 Before installation, verify your download against [SHA256SUMS](firmware/SHA256SUMS).
 
 ### Switching to the backup partition
