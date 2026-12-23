@@ -2,7 +2,10 @@
 
 ## 日本語
 
-Linksys Velop WRT Pro 7 (LN6001 / MBE70)  OpenWrt ルーターの最新コミュニティファームウェアです。  
+**このコミュニティーファームウェアは、Linksys および OpenWrt プロジェクトの公式リリースではありません。**
+
+Linksys Velop WRT Pro 7 (LN6001 / MBE70WRT) 向けの最新のコミュニティーファームウェアです。
+
 [Suricata](https://suricata.io/)と[Emerging Threats Open](https://rules.emergingthreats.net/open/)を活用したネットワーク保護機能に対応。IoT機器やホームネットワーク向けに選定した検知ルールで、既知のマルウェア通信やボットネット活動、ネットワーク機器を狙う攻撃を検知します。機能を有効にすると、選定した高確度の検知ルールに基づいて不正な通信を自動遮断。不審な通信や遮断イベントは、ルーターの管理画面で確認できます。また、、[Threat Intelligence Feeds (TIF) DNS Blocklist - mini version](https://github.com/hagezi/dns-blocklists#tifmini)を活用したWEBフィルタリングにてフィッシング詐欺、マルウェア、スパイウェアなどの悪意のあるドメインなどを自動的に遮断します。有料の脅威情報サブスクリプションは不要です。 ※IPS/IDS及びWebフィルタリング機能はインターネット設定実施後に有効化してください。
 
 ### 主な機能
@@ -10,7 +13,7 @@ Linksys Velop WRT Pro 7 (LN6001 / MBE70)  OpenWrt ルーターの最新コミュ
 - **VPN 接続に対応：** [WireGuard](https://www.wireguard.com/)、[Tailscale](https://github.com/tailscale/tailscale)、IPsec を利用可能。
 - **IPoE 接続に対応。**
 - **地域に合わせた Wi-Fi：** 国・地域別 Wi-Fi パッケージと、工場出荷時のキャリブレーションを使用。
-- **ボタン操作でメッシュ Wi-Fi：** WPS ボタンを使ってメッシュ接続をセットアップ。
+- **ボタン操作でメッシュ Wi-Fi：** 親機のWPSボタン１プッシュで子機がオンボード。
 - **IoT 機器の保護：** 不審な通信の検知・防御を支援する IPS/IDS（不正侵入防止・不正侵入検知システム）。
 - **[Adblock](https://github.com/openwrt/packages/blob/master/net/adblock/README.md)に対応。**
 
@@ -22,27 +25,30 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 
 | 項目 | 内容 |
 | --- | --- |
-| ステータス | 公開済み（非公式コミュニティリリース） |
-| 公開日 | 2026-12-20 |
-| リリースブランチ | `261220` |
-| バージョン | `26.12.200013` |
+| ステータス | 公開済み（コミュニティーファームウェア） |
+| 公開日 | 2026-12-23 |
+| リリースブランチ | `261223` |
+| バージョン | `26.12.231301` |
 | 対応モデル | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r39547-03e16606c9` |
+| OpenWrt | `SNAPSHOT r39687-dad8b7a101` |
 | Linux カーネル | `6.18.68` |
+| Auto-IPoE | `26.12.22.1` |
 
 ### 動作確認
 
-LN6001 1台で Community 26.12.081320 から設定を保持したままアップグレードし、起動完了の自動確認、LuCI のログイン画面、国内向けの 2.4 / 5 / 6 GHz の Wi-Fi、Auto-IPoE（MAP-E）、ルーターからの IPv4・IPv6 HTTPS 接続を確認しました。
+LN6001 1台で、設定を保持したまま LuCI からコミュニティーファームウェア 26.12.200013 を 26.12.231301 に更新しました。更新前後でネットワーク、Wi-Fi、DHCP、ファイアウォールの設定が一致し、起動完了の自動確認も正常に動作しました。
 
-今後の確認項目は、純正ファームウェアからの新規インストール、2台構成のメッシュ復旧、接続した端末からのインターネットアクセスです。
+LuCI のログイン画面、日本向けの 2.4 / 5 / 6 GHz 帯の Wi-Fi、DFS、Auto-IPoE（MAP-E）、ルーターからの IPv4・IPv6 での HTTPS 接続を確認しました。
 
-リリース `261201` の LuCI システム情報画面（参考）。
+接続した端末からのインターネットアクセスについては、今回のテストでは判断できませんでした。純正ファームウェアからの新規インストールと、2台構成のメッシュ復旧は未検証です。
 
-![LN6001 の LuCI システム情報：OpenWrt SNAPSHOT r38523-14a07b78e9、Linux 6.18.64](docs/images/ln6001-system-status-261201111403.png)
+コミュニティーファームウェア 26.12.231301 に更新した LN6001 の LuCI システム情報です。
+
+![LN6001 の LuCI システム情報（OpenWrt SNAPSHOT r39687-dad8b7a101、Linux 6.18.68）](docs/images/ln6001-system-status-2612231301.jpg)
 
 ### ダウンロード
 
-[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261220/firmware/FW_LN6001_v26.12.200013_community_release.img)。
+[ファームウェアをダウンロード](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261223/firmware/FW_LN6001_v26.12.231301_community_release.img)。
 インストール前に [SHA256SUMS](firmware/SHA256SUMS) でダウンロードしたファイルを確認してください。
 
 ###  バックアップパーティションに切り替える方法
@@ -102,10 +108,10 @@ Wi-Fi のパスフレーズも CPE 底面のラベルに記載されています
 
 ## English
 
-**This is a community release. It is not an official release from Linksys or the OpenWrt project.**
+**This Community Firmware is not an official release from Linksys or the OpenWrt project.**
 
-This is the latest community firmware for the Linksys Velop WRT Pro 7
-(LN6001 / MBE70) OpenWrt router.
+This is the latest Community Firmware for the Linksys Velop WRT Pro 7
+(LN6001 / MBE70WRT) OpenWrt router.
 
 Network protection uses [Suricata](https://suricata.io/) and [Emerging Threats Open](https://rules.emergingthreats.net/open/), with detection rules
 selected for IoT devices and home networks. These rules help detect known malware
@@ -125,7 +131,7 @@ is required.
 - **VPN ready:** [WireGuard](https://www.wireguard.com/), [Tailscale](https://github.com/tailscale/tailscale), and IPsec support.
 - **IPoE ready.**
 - **Wi-Fi for your region:** Uses Wi-Fi packages for your country or region and factory calibration data.
-- **Mesh Wi-Fi at the push of a button:** Set up mesh connections using the WPS button.
+- **Mesh Wi-Fi at the push of a button:** Press the WPS button on the main router once to onboard the satellite.
 - **Protection for IoT devices:** IPS/IDS (intrusion prevention and intrusion detection systems) helps detect and block suspicious network traffic.
 - **[Adblock](https://github.com/openwrt/packages/blob/master/net/adblock/README.md) support.**
 
@@ -136,27 +142,30 @@ and everyone helping develop and test LN6001 support.
 
 | Item | Value |
 | --- | --- |
-| Status | Published (unofficial community release) |
-| Publication date | 2026-12-20 |
-| Release branch | `261220` |
-| Version | `26.12.200013` |
+| Status | Published (Community Firmware) |
+| Publication date | 2026-12-23 |
+| Release branch | `261223` |
+| Version | `26.12.231301` |
 | Supported models | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT r39547-03e16606c9` |
+| OpenWrt | `SNAPSHOT r39687-dad8b7a101` |
 | Linux kernel | `6.18.68` |
+| Auto-IPoE | `26.12.22.1` |
 
 ### Verification
 
-An upgrade from Community 26.12.081320 with settings retained was tested on one LN6001. Automatic boot acknowledgement, the LuCI login page, all three Wi-Fi bands with Japan settings, Auto-IPoE using MAP-E, and IPv4 and IPv6 HTTPS from the router passed.
+We upgraded one LN6001 from Community Firmware 26.12.200013 to 26.12.231301 through LuCI with **Keep settings** enabled. Network, Wi-Fi, DHCP, and firewall settings matched after the upgrade. Automatic boot acknowledgement passed.
 
-Pending checks include fresh installation from stock firmware, mesh recovery with two routers, and Internet access from a connected client.
+We verified the LuCI login page, 2.4, 5, and 6 GHz Wi-Fi with Japan settings, DFS, Auto-IPoE (MAP-E), and HTTPS over IPv4 and IPv6 from the router.
 
-LuCI system status from release `261201`, shown for reference.
+The test of Internet access from a connected client was inconclusive. We have yet to test installation from stock firmware and mesh recovery with two routers on this version.
 
-![LN6001 LuCI system status: OpenWrt SNAPSHOT r38523-14a07b78e9, Linux 6.18.64](docs/images/ln6001-system-status-261201111403.png)
+LuCI system information on the LN6001 after the upgrade to Community Firmware 26.12.231301.
+
+![LN6001 running OpenWrt SNAPSHOT r39687-dad8b7a101 and Linux 6.18.68](docs/images/ln6001-system-status-2612231301.jpg)
 
 ### Download
 
-[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261220/firmware/FW_LN6001_v26.12.200013_community_release.img).
+[Download the firmware](https://raw.githubusercontent.com/ikm-san/ln6001-lab/refs/heads/261223/firmware/FW_LN6001_v26.12.231301_community_release.img).
 Before installation, verify your download against [SHA256SUMS](firmware/SHA256SUMS).
 
 ### Switching to the backup partition

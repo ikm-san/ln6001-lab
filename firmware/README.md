@@ -1,6 +1,6 @@
-# Release 261220
+# Release 261223
 
-Community OpenWrt release **26.12.200013** for the Linksys Velop WRT Pro 7
+Community Firmware **26.12.231301** for the Linksys Velop WRT Pro 7
 (**LN6001 / MBE70WRT**).
 
 **This is not an official release from Linksys or the OpenWrt project.**
