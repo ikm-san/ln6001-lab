@@ -66,7 +66,7 @@ Wi-Fi のパスフレーズも CPE 底面のラベルに記載されています
 
 LN6001-JP では、261230 の LuCI から Linksys 純正ファームウェア 1.2.0.15 に戻せます。Linksys からダウンロードした `.img` ファイルをそのまま使います。Community Firmware の設定は消去されます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md)
 
-### Bluetooth を使ったメッシュの設定（LN6001-JP、試験機能）
+### Bluetooth を使ったメッシュの設定（LN6001-JP）
 
 1. 第三者が近くにいない場所で、新規インストール直後または初期化直後の子機を親機のそばに置きます。親機と子機の LAN4 ポート、子機の WAN ポートには何も接続しないでください。
 2. 子機の初回起動から 5 分以内に、**親機の WPS ボタンだけを短く 1 回**押します。子機は自動で接続します。設定の反映中は Wi-Fi が一時的に切断されます。
@@ -183,7 +183,7 @@ Multi-WAN (mwan3) is off by default in 261230. If you use multiple WAN connectio
 
 On LN6001-JP, use LuCI in 261230 to upload the original Linksys 1.2.0.15 `.img` file unchanged. Restoring stock firmware clears Community settings. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md).
 
-### Bluetooth mesh pairing (experimental, LN6001-JP)
+### Bluetooth mesh pairing (LN6001-JP)
 
 1. Place a freshly installed or factory-reset satellite next to the main router in a private area. Leave both LAN4 ports and the satellite WAN port unplugged.
 2. Within five minutes of the satellite’s first boot, briefly press WPS **once on the main router only**. The satellite joins automatically. Wi-Fi pauses while the settings are applied.
