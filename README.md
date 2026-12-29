@@ -1,8 +1,8 @@
-# Linksys Velop WRT Pro 7 LN6001 Community Firmware
+# Linksys Velop WRT Pro 7 LN6001 OpenWrt Community Firmware
 
 ## 日本語
 
-Linksys Velop WRT Pro 7 (LN6001 / MBE70WRT) 向けの最新のコミュニティーファームウェアです。
+Linksys Velop WRT Pro 7（LN6001 / MBE70WRT）向けの最新の **OpenWrt コミュニティーファームウェア**です。OpenWrt SNAPSHOT（`30e256f721`）をベースにしています。
 
 [Suricata](https://suricata.io/)と[Emerging Threats Open](https://rules.emergingthreats.net/open/)を活用したネットワーク保護機能に対応。IoT機器やホームネットワーク向けに選定した検知ルールで、既知のマルウェア通信やボットネット活動、ネットワーク機器を狙う攻撃を検知します。機能を有効にすると、選定した高確度の検知ルールに基づいて不正な通信を自動遮断。不審な通信や遮断イベントは、ルーターの管理画面で確認できます。また、[Threat Intelligence Feeds (TIF) DNS Blocklist - mini version](https://github.com/hagezi/dns-blocklists#tifmini)を活用したWEBフィルタリングにてフィッシング詐欺、マルウェア、スパイウェアなどの悪意のあるドメインなどを自動的に遮断します。有料の脅威情報サブスクリプションは不要です。 ※IPS/IDS及びWebフィルタリング機能はインターネット設定実施後に有効化してください。
 
@@ -21,20 +21,24 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 
 | 項目 | 内容 |
 | --- | --- |
-| バージョン | [261228](https://github.com/ikm-san/ln6001-community/releases/tag/261228) |
+| バージョン | [261230](https://github.com/ikm-san/ln6001-community/releases/tag/261230) |
 | 対応モデル | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT dad8b7a101` |
+| OpenWrt | `SNAPSHOT 30e256f721` |
 | Linux カーネル | `6.18.68` |
 | Auto-IPoE | `26.12.28` |
 
 ### ダウンロード
 
-[ファームウェアをダウンロード](https://github.com/ikm-san/ln6001-community/releases/download/261228/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin)。
-インストール前に [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/261228/SHA256SUMS) でダウンロードしたファイルを確認してください。
+| 現在のファームウェア | ダウンロード | 設定を保持する |
+| --- | --- | --- |
+| Linksys 純正ファームウェア | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/261230/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | チェックを外す |
+| Community Firmware 261228 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/261230/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | チェックを入れたまま |
+
+インストール前に [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/261230/SHA256SUMS) でダウンロードしたファイルを確認してください。
 
 ### バックアップパーティションについて
 
-LN6001 には、OS 起動用のパーティションが 2 つあります。A 側からファームウェアを更新すると B 側に書き込まれ、次に B 側から更新すると A 側が上書きされます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/261228/patches/files/community/release/ROLLBACK.md)
+LN6001 には、OS 起動用のパーティションが 2 つあります。A 側からファームウェアを更新すると B 側に書き込まれ、次に B 側から更新すると A 側が上書きされます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md)
 
 ### インストール・アップデート
 
@@ -54,7 +58,21 @@ Wi-Fi のパスフレーズも CPE 底面のラベルに記載されています
 
 #### Community Firmware からのアップデート
 
-261228 が最初のバージョンです。次回のリリースからは、LuCI の同じ画面で新しいバージョンの `-sysupgrade.bin` を選び、**設定を保持する（Keep settings）** にチェックを入れたまま更新できます。
+261228 から 261230 に直接更新できます。LuCI の **システム → バックアップ / ファームウェア更新** で、ファイル名の末尾が `-sysupgrade.bin` のファイルを選びます。**設定を保持する（Keep settings）** にチェックを入れたまま更新してください。
+
+261230 では、マルチ WAN（mwan3）は標準で無効です。複数の回線をお使いの場合は、更新後に設定を確認してから **システム → スタートアップ** で有効にしてください。
+
+#### Linksys 純正ファームウェアに戻すには
+
+LN6001-JP では、261230 の LuCI から Linksys 純正ファームウェア 1.2.0.15 に戻せます。Linksys からダウンロードした `.img` ファイルをそのまま使います。Community Firmware の設定は消去されます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md)
+
+### Bluetooth を使ったメッシュの設定（LN6001-JP、試験機能）
+
+1. 第三者が近くにいない場所で、新規インストール直後または初期化直後の子機を親機のそばに置きます。親機と子機の LAN4 ポート、子機の WAN ポートには何も接続しないでください。
+2. 子機の初回起動から 5 分以内に、**親機の WPS ボタンだけを短く 1 回**押します。子機は自動で接続します。設定の反映中は Wi-Fi が一時的に切断されます。
+3. LuCI の「ステータス」→「メッシュ」で接続を確認します。通信が途中で切れた場合は、ペアリングが終了してから親機の WPS ボタンをもう一度短く押してください。最初の 5 分間に合計 3 回まで試せます。再起動しても受付時間は延長されません。
+
+Bluetooth では近くの機器の所有者までは確認できません。1 組ずつ設定してください。操作をキャンセルした場合や複数の親機を検出した場合は、受付を終了します。
 
 ### 関連プロジェクト・フィルターリスト
 
@@ -84,8 +102,8 @@ Wi-Fi のパスフレーズも CPE 底面のラベルに記載されています
 
 ## English
 
-This is the latest Community Firmware for the Linksys Velop WRT Pro 7
-(LN6001 / MBE70WRT) OpenWrt router.
+This is the latest **OpenWrt Community Firmware** for the Linksys Velop WRT Pro 7
+(LN6001 / MBE70WRT), based on OpenWrt SNAPSHOT (`30e256f721`).
 
 Network protection uses [Suricata](https://suricata.io/) and [Emerging Threats Open](https://rules.emergingthreats.net/open/), with detection rules
 selected for IoT devices and home networks. These rules help detect known malware
@@ -115,22 +133,26 @@ and everyone helping develop and test LN6001 support.
 
 | Item | Value |
 | --- | --- |
-| Version | [261228](https://github.com/ikm-san/ln6001-community/releases/tag/261228) |
+| Version | [261230](https://github.com/ikm-san/ln6001-community/releases/tag/261230) |
 | Supported models | Linksys LN6001 / MBE70WRT |
-| OpenWrt | `SNAPSHOT dad8b7a101` |
+| OpenWrt | `SNAPSHOT 30e256f721` |
 | Linux kernel | `6.18.68` |
 | Auto-IPoE | `26.12.28` |
 
 ### Download
 
-[Download the firmware](https://github.com/ikm-san/ln6001-community/releases/download/261228/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin).
-Before installation, verify your download against [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/261228/SHA256SUMS).
+| Current firmware | Download | Keep settings |
+| --- | --- | --- |
+| Stock Linksys firmware | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/261230/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | Off |
+| Community Firmware 261228 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/261230/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | On |
+
+Before installation, verify your download against [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/261230/SHA256SUMS).
 
 ### Backup partition
 
 The LN6001 has two partitions for booting the operating system, A and B.
 Updating the firmware while running from partition A writes the update to
-partition B. The next update from B overwrites A. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/261228/patches/files/community/release/ROLLBACK.md).
+partition B. The next update from B overwrites A. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md).
 
 ### Installation and updates
 
@@ -153,7 +175,21 @@ The Wi-Fi passphrase is also printed on the CPE's bottom label.
 
 #### Updating Community Firmware
 
-261228 is the first release. Starting with the next release, use the same page in LuCI to select the new version’s `-sysupgrade.bin` file and leave **Keep settings** checked.
+You can update directly from 261228 to 261230. In LuCI, open **System → Backup / Flash Firmware**, select the file ending in `-sysupgrade.bin` and leave **Keep settings** checked.
+
+Multi-WAN (mwan3) is off by default in 261230. If you use multiple WAN connections, check your policies after updating and enable the service under **System → Startup**.
+
+#### Returning to stock Linksys firmware
+
+On LN6001-JP, use LuCI in 261230 to upload the original Linksys 1.2.0.15 `.img` file unchanged. Restoring stock firmware clears Community settings. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/release/ROLLBACK.md).
+
+### Bluetooth mesh pairing (experimental, LN6001-JP)
+
+1. Place a freshly installed or factory-reset satellite next to the main router in a private area. Leave both LAN4 ports and the satellite WAN port unplugged.
+2. Within five minutes of the satellite’s first boot, briefly press WPS **once on the main router only**. The satellite joins automatically. Wi-Fi pauses while the settings are applied.
+3. Check **Status → Mesh** in LuCI. If the exchange was interrupted, wait for the attempt to end, then briefly press WPS on the main router again. Up to three join attempts share the original five minutes. A normal restart does not reopen the window.
+
+Bluetooth proximity cannot verify device ownership. Pair only one set at a time. Cancellation or competing controllers end discovery.
 
 ### Projects and filter lists
 
