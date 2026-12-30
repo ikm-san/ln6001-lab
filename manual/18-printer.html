@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>IoT用LANからプリンター1台のIPPだけを通す｜OpenWrtマニュアル</title><meta name="description" content="IoT用のネットワークで使う端末から、家族用LANのプリンターへ印刷したい。プリンターの管理画面や、同じLANのNASまで使えるようにする必要はない。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/18-printer.html"><meta property="og:title" content="IoT用LANからプリンター1台のIPPだけを通す｜OpenWrtマニュアル"><meta property="og:description" content="IoT用のネットワークで使う端末から、家族用LANのプリンターへ印刷したい。プリンターの管理画面や、同じLANのNASまで使えるようにする必要はない。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/18-printer.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group3">LANの分離と通信制御</a></nav><p class="category">18　/　42</p><h1>IoT用LANからプリンター1台のIPPだけを通す</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">プリンターが何を受け付けているか</a></li><li><a href="#s2">例外を1件だけ作る</a></li><li><a href="#s3">許可しなかった場所でも試す</a></li><li><a href="#s4">IPアドレスを指定すると印刷できるのに、一覧に出ない</a></li></ol></details><div class="copy"><p>IoT用のネットワークで使う端末から、家族用LANのプリンターへ印刷したい。プリンターの管理画面や、同じLANのNASまで使えるようにする必要はない。</p>
+<p>ここでは手動で作った <code>iot</code> ゾーンから、<code>lan</code> ゾーンの <code>192.168.1.30</code>、TCP 631番への接続だけを許可する。プリンターのアドレスはあらかじめ<a href="09-dhcp.html">DHCPで予約</a>しておく。</p>
+<p><a href="05-lan.html">LANのアドレス変更</a>の例のように、家族用LANが <code>192.168.20.0/24</code> なら、宛先はそのLAN内のプリンターのアドレスに読み替える。上流のHGWにプリンターがつながっている場合、宛先ゾーンが異なるので以下のルールは使えない。</p>
+<h2 id="s1">プリンターが何を受け付けているか<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>プリンターでIPPが有効か、印刷先URIとポートは何かを機器側で確認する。同じLANのMacから先に印刷できることも確認する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">nc -vz -w 3 192.168.1.30 631
+</code></pre>
+</div><p>ここで接続できない場合は、印刷サービスの起動、ポート、プリンター自身のアクセス制限を確認する。別のLANからの転送ルールを追加しても、プリンターが待ち受けていない問題は解消しない。</p>
+<h2 id="s2">例外を1件だけ作る<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［ファイアウォール］→［一般設定］で、<code>iot</code> から <code>lan</code> へ一括で転送する設定がないことを確認する。［トラフィック・ルール］で［追加］を選ぶ。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>値</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>名前</td>
+<td>Print-Only</td>
+</tr>
+<tr>
+<td>プロトコル</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>送信元ゾーン</td>
+<td>iot</td>
+</tr>
+<tr>
+<td>宛先ゾーン</td>
+<td>lan</td>
+</tr>
+<tr>
+<td>宛先アドレス</td>
+<td>192.168.1.30</td>
+</tr>
+<tr>
+<td>宛先ポート</td>
+<td>631</td>
+</tr>
+<tr>
+<td>アクション</td>
+<td>許可</td>
+</tr>
+<tr>
+<td>アドレスファミリー</td>
+<td>IPv4</td>
+</tr>
+</tbody></table>
+</div><figure><a class="zoomable" href="images/lab-ipp.png" aria-label="拡大　検証用のPrint-Only。宛先はlan、アドレスとTCPポートを両方指定した"><img loading="lazy" decoding="async" src="images/lab-ipp.png" alt="検証用のPrint-Only。宛先はlan、アドレスとTCPポートを両方指定した" width="2184" height="1978"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>検証用のPrint-Only。宛先はlan、アドレスとTCPポートを両方指定した</figcaption></figure><p><code>iot → lan</code> の一括転送は追加しない。この指定では、<code>iot</code> に所属するすべての端末が印刷先に接続できる。1台だけに絞るなら、送信元アドレスも予約し、ルールに指定する。アドレスの固定だけでは利用者を認証できないので、機器側の認証も使う。</p>
+<p>既存の拒否ルールとの順序を確認し、［保存して適用］で設定を反映する。先に一致して通信を止めるルールがある場合は、今回の例外をその直前に置く。</p>
+<h2 id="s3">許可しなかった場所でも試す<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>仮想環境でプリンター役と別の宛先を用意し、表の3か所でテスト用のHTTPサーバーを動かした。家族用LANから3か所とも応答することを確認してから、IoT側の端末で試した。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>接続先</th>
+<th>ルール追加前</th>
+<th>追加後</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>印刷先役 <code>192.168.1.30:631</code></td>
+<td>不可</td>
+<td>可</td>
+</tr>
+<tr>
+<td>同じ機器の <code>192.168.1.30:8080</code></td>
+<td>不可</td>
+<td>不可</td>
+</tr>
+<tr>
+<td>別の宛先 <code>192.168.1.31:631</code></td>
+<td>不可</td>
+<td>不可</td>
+</tr>
+</tbody></table>
+</div><p>ルールを無効にして保存・適用すると、最初の宛先にも新規接続できなくなった。ここで確認したのはTCPでの到達範囲だ。プリンターを使う場合は続けて実際の印刷ジョブを送る。</p>
+<h2 id="s4">IPアドレスを指定すると印刷できるのに、一覧に出ない<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>AirPrintのプリンター検出にはBonjourが使われる。TCP 631番を許可しても、別のLANのmDNSが自動で届くわけではない。Macなら［システム設定］→［プリンタとスキャナ］からIPで追加し、機器の指定するキューで印刷を試す。iPhoneからの自動検出が必要なら、ネットワーク間でどのサービスを知らせるかを別に設計する。</p>
+<p><a href="https://support.apple.com/ja-jp/guide/mac-help/mh14004/mac">Macにネットワークプリンタを追加する</a> ・ <a href="16-firewall.html">ルーター宛てと転送の違い</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="17-segments.html"><small>前章　17</small>ゲスト・IoT・仕事用のWi-Fi</a><a href="19-vpn.html"><small>次章　19</small>NASへ接続するVPNを選ぶ</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">プリンターが何を受け付けているか</a></li><li><a href="#s2">例外を1件だけ作る</a></li><li><a href="#s3">許可しなかった場所でも試す</a></li><li><a href="#s4">IPアドレスを指定すると印刷できるのに、一覧に出ない</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

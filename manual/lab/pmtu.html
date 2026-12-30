@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>中継ルーターでMTUの境界を測る｜OpenWrtマニュアル</title><meta name="description" content="pmtu.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/lab/pmtu.html"><meta property="og:title" content="中継ルーターでMTUの境界を測る｜OpenWrtマニュアル"><meta property="og:description" content="pmtu.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/lab/pmtu.html"><link rel="stylesheet" href="../manual.css"><script defer src="../reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="../index.html#contents">目次</a><a href="../32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="../index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="../index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html">通信試験</a></nav><p class="category">検証環境</p><h1>中継ルーターでMTUの境界を測る</h1></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">pmtu.sh</a></li></ol></details><div class="copy"><p>pmtu.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。 <a href="index.html">検証に必要な環境と読み方</a>を先に確認してください。</p>
+<h2 id="s1">pmtu.sh<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">#!/bin/sh
+# Run only in a disposable Linux/OpenWrt lab with ip-full and iputils.
+# No host routes, physical links or host sysctl settings are changed.
+set -eu
+export LC_ALL=C
+[ &quot;$(id -u)&quot; = 0 ] || { echo &#39;root required in a disposable lab&#39; &gt;&amp;2; exit 2; }
+for tool in ip sysctl grep awk; do
+    command -v &quot;$tool&quot; &gt;/dev/null 2&gt;&amp;1 || { echo &quot;missing $tool&quot; &gt;&amp;2; exit 2; }
+done
+p=/usr/bin/ping
+[ -x &quot;$p&quot; ] &amp;&amp; &quot;$p&quot; -V 2&gt;&amp;1 | grep -q iputils ||
+    { echo &#39;iputils ping required in /usr/bin&#39; &gt;&amp;2; exit 2; }
+a=mt-src-$$
+b=mt-hop-$$
+c=mt-dst-$$
+owned=&#39;&#39;
+watchers=&#39;&#39;
+work=&#39;&#39;
+trace=${TRACE:-0}
+cleanup() {
+    status=$?
+    trap - EXIT
+    trap &#39;&#39; HUP INT TERM
+    set +e
+    for pid in $watchers; do
+        kill -TERM &quot;$pid&quot; 2&gt;/dev/null
+        wait &quot;$pid&quot; 2&gt;/dev/null
+    done
+    if [ -n &quot;$work&quot; ]; then
+        rm -f &quot;$work/src&quot; &quot;$work/left&quot; &quot;$work/notify&quot; || status=1
+        rmdir &quot;$work&quot; || status=1
+    fi
+    for ns in $owned; do
+        if ! ip netns del &quot;$ns&quot;; then
+            printf &#39;cleanup required: %s\n&#39; &quot;$ns&quot; &gt;&amp;2
+            status=1
+        fi
+    done
+    exit &quot;$status&quot;
+}
+trap cleanup EXIT
+trap &#39;exit 130&#39; HUP INT TERM
+if [ &quot;$trace&quot; = 1 ]; then
+    command -v tcpdump &gt;/dev/null || { echo &#39;tcpdump required&#39; &gt;&amp;2; exit 2; }
+    work=$(mktemp -d /tmp/pmtu.XXXXXX)
+fi
+for net in &quot;$a&quot; &quot;$b&quot; &quot;$c&quot;; do
+    ip netns add &quot;$net&quot;
+    owned=&quot;$net $owned&quot;
+    ip -n &quot;$net&quot; link set lo up
+done
+ip -n &quot;$b&quot; link add left type veth peer name src
+ip -n &quot;$b&quot; link set src netns &quot;$a&quot;
+ip -n &quot;$b&quot; link add right type veth peer name dst
+ip -n &quot;$b&quot; link set dst netns &quot;$c&quot;
+ip -n &quot;$a&quot; addr add 10.8.71.2/24 dev src
+ip -n &quot;$a&quot; link set src mtu 1500 up
+ip -n &quot;$b&quot; addr add 10.8.71.1/24 dev left
+ip -n &quot;$b&quot; link set left mtu 1500 up
+ip -n &quot;$b&quot; addr add 10.8.72.1/24 dev right
+ip -n &quot;$b&quot; link set right mtu 1500 up
+ip -n &quot;$c&quot; addr add 10.8.72.2/24 dev dst
+ip -n &quot;$c&quot; link set dst mtu 1500 up
+ip -n &quot;$a&quot; route add 10.8.72.0/24 via 10.8.71.1
+ip -n &quot;$c&quot; route add 10.8.71.0/24 via 10.8.72.1
+ip netns exec &quot;$b&quot; sysctl -q -w net.ipv4.ip_forward=1
+capture() {
+    ip netns exec &quot;$1&quot; tcpdump -n -p -l -i &quot;$2&quot; &quot;$4&quot; &gt;/dev/null 2&gt;&quot;$work/$3&quot; &amp;
+    watchers=&quot;$! $watchers&quot;
+}
+verify_count() {
+    count=$(awk &#39;/^[0-9]+ packets? captured/{print $1}&#39; &quot;$work/$1&quot;)
+    drops=$(awk &#39;/^[0-9]+ packets? dropped by kernel/{print $1}&#39; &quot;$work/$1&quot;)
+    if [ &quot;$drops&quot; != 0 ] || [ &quot;$count&quot; != &quot;$2&quot; ]; then
+        printf &#39;capture invalid: %s count=%s drops=%s\n&#39; &quot;$1&quot; &quot;$count&quot; &quot;$drops&quot; &gt;&amp;2
+        return 1
+    fi
+    printf &#39;%s=%s &#39; &quot;$1&quot; &quot;$count&quot;
+}
+probe() {
+    if [ &quot;$trace&quot; = 1 ]; then
+        capture &quot;$a&quot; src src &#39;icmp and icmp[0] = 8&#39;
+        capture &quot;$b&quot; left left &#39;icmp and icmp[0] = 8&#39;
+        capture &quot;$a&quot; src notify &#39;icmp and icmp[0] = 3 and icmp[1] = 4&#39;
+        sleep 1
+        for log in src left notify; do
+            grep -q &#39;listening on &#39; &quot;$work/$log&quot; ||
+                { echo &#39;capture failed to start&#39; &gt;&amp;2; return 1; }
+        done
+    fi
+    rc=0
+    out=$(ip netns exec &quot;$a&quot; &quot;$p&quot; -4 -n -M do -c 1 -W 1 -s &quot;$1&quot; 10.8.72.2 2&gt;&amp;1) || rc=$?
+    if [ &quot;$trace&quot; = 1 ]; then
+        sleep 1
+        for pid in $watchers; do kill -INT &quot;$pid&quot;; done
+        failed=0
+        for pid in $watchers; do wait &quot;$pid&quot; || failed=1; done
+        watchers=&#39;&#39;
+        [ &quot;$failed&quot; = 0 ] || { echo &#39;capture failed&#39; &gt;&amp;2; return 1; }
+        case &quot;$2&quot; in cached1400) req=0 ;; *) req=1 ;; esac
+        case &quot;$2&quot; in mtu1400) note=1 ;; *) note=0 ;; esac
+        verify_count src &quot;$req&quot;
+        verify_count left &quot;$req&quot;
+        verify_count notify &quot;$note&quot;
+    fi
+    if [ &quot;$rc&quot; = 0 ]; then result=reply
+    elif printf &#39;%s\n&#39; &quot;$out&quot; | grep -Eqi &#39;Frag needed.*mtu[ =]+1400&#39;; then result=mtu1400
+    elif printf &#39;%s\n&#39; &quot;$out&quot; | grep -q &#39;Message too large&#39; &amp;&amp;
+         ip -n &quot;$a&quot; route get 10.8.72.2 | grep -q &#39;mtu 1400&#39;; then result=cached1400
+    else printf &#39;%s\n&#39; &quot;$out&quot; &gt;&amp;2; return 1
+    fi
+    printf &#39;payload=%s packet=%s result=%s\n&#39; &quot;$1&quot; &quot;$(($1+28))&quot; &quot;$result&quot;
+    [ &quot;$result&quot; = &quot;$2&quot; ] || { echo &#39;unexpected result&#39; &gt;&amp;2; return 1; }
+}
+initial=$(ip -n &quot;$a&quot; -4 route get 10.8.72.2)
+case &quot;$initial&quot; in *&quot;mtu 1400&quot;*) echo &#39;MTU already cached&#39; &gt;&amp;2; exit 1;; esac
+echo &#39;forwarding link MTU 1500&#39;
+probe 1472 reply
+ip -n &quot;$b&quot; link set right mtu 1400
+echo &#39;forwarding link MTU 1400&#39;
+probe 1372 reply
+probe 1373 mtu1400
+ip -n &quot;$a&quot; route get 10.8.72.2 | grep -q &#39;mtu 1400&#39;
+probe 1373 cached1400
+probe 1372 reply
+ip -n &quot;$b&quot; link set right mtu 1500
+ip -n &quot;$a&quot; route flush cache
+echo &#39;forwarding link MTU 1500, source cache flushed&#39;
+probe 1472 reply
+</code></pre>
+</div></div><a class="up" href="#top">ページの先頭へ ↑</a><p><a href="../index.html">目次へ</a>　<a href="index.html">通信試験の構成</a></p></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">pmtu.sh</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="../index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

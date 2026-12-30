@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>カメラからNASと上流のHGWへの通信を止める｜OpenWrtマニュアル</title><meta name="description" content="「IoTからWANへの転送を許可したら、カメラからインターネットだけに出られる」。自宅の配線によっては、この設定でもHGWの管理画面まで開けてしまう。実際に、WAN側にもう一つLANを置いて試した。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/16-firewall.html"><meta property="og:title" content="カメラからNASと上流のHGWへの通信を止める｜OpenWrtマニュアル"><meta property="og:description" content="「IoTからWANへの転送を許可したら、カメラからインターネットだけに出られる」。自宅の配線によっては、この設定でもHGWの管理画面まで開けてしまう。実際に、WAN側にもう一つLANを置いて試した。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/16-firewall.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group3">LANの分離と通信制御</a></nav><p class="category">16　/　42</p><h1>カメラからNASと上流のHGWへの通信を止める</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">WAN側にも家庭内の機器がある構成</a></li><li><a href="#s2">ルーター宛てと、通過する通信を分ける</a></li><li><a href="#s3">DHCPとDNSを受け付け、上流LANを除外する</a></li><li><a href="#s4">端末から試した結果</a></li></ol></details><div class="copy"><p>「IoTからWANへの転送を許可したら、カメラからインターネットだけに出られる」。自宅の配線によっては、この設定でもHGWの管理画面まで開けてしまう。実際に、WAN側にもう一つLANを置いて試した。</p>
+<h2 id="s1">WAN側にも家庭内の機器がある構成<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-text">         外部役のサーバー
+             10.99.0.9
+                 │
+         上流ルーター（HGW役）
+             10.71.0.1
+                 │
+   上流LAN ──────┤ 10.71.0.0/24
+                 │
+         WAN   10.71.0.2
+          OpenWrtルーター
+           ├─ lan  家族用・NAS
+           └─ iot  カメラ
+</code></pre>
+</div><p>HGWも外部役のサーバーも、<code>iot</code> から見ると同じ <code>wan</code> ゾーンの先にある。<code>iot → lan</code> を許可しない設定で守れるのは、図の下段にある家族用LANだ。</p>
+<h2 id="s2">ルーター宛てと、通過する通信を分ける<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［ファイアウォール］→［一般設定］で、<a href="14-bridge.html">カメラ用インターフェース</a>だけが <code>iot</code> ゾーンに属していることを確認する。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>LuCIの項目</th>
+<th>設定例</th>
+<th>対象</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>受信</td>
+<td>拒否</td>
+<td>カメラからOpenWrtルーター自身へ</td>
+</tr>
+<tr>
+<td>送信</td>
+<td>許可</td>
+<td>OpenWrtルーター自身からカメラへ</td>
+</tr>
+<tr>
+<td>転送</td>
+<td>拒否</td>
+<td>同じゾーン内のルーティング</td>
+</tr>
+<tr>
+<td>転送先ゾーン</td>
+<td>指定しない</td>
+<td>必要な宛先だけを後で個別に許可する</td>
+</tr>
+</tbody></table>
+</div><figure><a class="zoomable" href="images/lab-strictzone.png" aria-label="拡大　iotの受信と転送を拒否し、転送先ゾーンは指定しない。画面上部の全体の転送も拒否"><img loading="lazy" decoding="async" src="images/lab-strictzone.png" alt="iotの受信と転送を拒否し、転送先ゾーンは指定しない。画面上部の全体の転送も拒否" width="2184" height="1741"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>iotの受信と転送を拒否し、転送先ゾーンは指定しない。画面上部の全体の転送も拒否</figcaption></figure><p>上部の全体設定で転送が拒否になっていることを確認する。すでに別のゾーン間転送や広い許可ルールがあれば、今回の制限が効かない場合がある。ほかの機器にも影響する全体設定を安易に変えず、既存の許可範囲を先に調べる。</p>
+<p>以下はクラウドを使うカメラを想定する。WAN側では既存のIPv4マスカレードを使った。</p>
+<h2 id="s3">DHCPとDNSを受け付け、上流LANを除外する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>［トラフィック・ルール］で表の順で4件を作る。送信元はすべて <code>iot</code>、アドレスファミリーはIPv4とする。作業中はカメラ用SSIDを無効にし、まとめて適用する。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>ルール</th>
+<th>宛先ゾーン</th>
+<th>プロトコルと宛先</th>
+<th>動作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IoT-DHCP</td>
+<td>デバイス（入力）</td>
+<td>UDP 67</td>
+<td>許可</td>
+</tr>
+<tr>
+<td>IoT-DNS</td>
+<td>デバイス（入力）</td>
+<td>TCPとUDP 53</td>
+<td>許可</td>
+</tr>
+<tr>
+<td>Block-Upstream</td>
+<td>wan</td>
+<td>すべて、宛先 <code>10.71.0.0/24</code></td>
+<td>拒否</td>
+</tr>
+<tr>
+<td>IoT-Internet-v4</td>
+<td>wan</td>
+<td>すべて、宛先の指定なし</td>
+<td>許可</td>
+</tr>
+</tbody></table>
+</div><figure><a class="zoomable" href="images/lab-iotdns.png" aria-label="拡大　IoT-DNS。宛先はデバイス（入力）。TCPとUDPの53番を許可する"><img loading="lazy" decoding="async" src="images/lab-iotdns.png" alt="IoT-DNS。宛先はデバイス（入力）。TCPとUDPの53番を許可する" width="2184" height="1978"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>IoT-DNS。宛先はデバイス（入力）。TCPとUDPの53番を許可する</figcaption></figure><figure><a class="zoomable" href="images/lab-block.png" aria-label="拡大　Block-Upstream。宛先ゾーンはwanで、拒否したい上流LANを宛先アドレスに指定する"><img loading="lazy" decoding="async" src="images/lab-block.png" alt="Block-Upstream。宛先ゾーンはwanで、拒否したい上流LANを宛先アドレスに指定する" width="2184" height="1978"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>Block-Upstream。宛先ゾーンはwanで、拒否したい上流LANを宛先アドレスに指定する</figcaption></figure><p><code>10.71.0.0/24</code> は検証用の上流LANだ。自宅ではWANが接続している実際のネットワークを指定する。上流に別のLANやVPNの経路があれば、その宛先も洗い出す。<code>IoT-Internet-v4</code> は上流LAN宛ての拒否より下に置く。インターネットを使わないカメラなら、この最後の許可は作らない。</p>
+<figure><a class="zoomable" href="images/lab-strict.png" aria-label="拡大　IoT-Internet-v4。宛先はwanで、画面左下の表示がIPv4になっていることを確認する"><img loading="lazy" decoding="async" src="images/lab-strict.png" alt="IoT-Internet-v4。宛先はwanで、画面左下の表示がIPv4になっていることを確認する" width="2184" height="1969"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>IoT-Internet-v4。宛先はwanで、画面左下の表示がIPv4になっていることを確認する</figcaption></figure><p>上流LANを拒否する前の比較は、外部に接続しない仮想環境で行った。インターネットを使う例では、カメラを接続する前に4件をまとめて適用する。</p>
+<p>ここで<a href="14-bridge.html">14章の「最後にWi-Fiを接続する」</a>に戻り、<code>Camera</code> を有効にする。まずカメラの代わりにMacなどのテスト端末をつなぎ、次の表の右端と同じ範囲にだけ接続できるかを確かめる。</p>
+<h2 id="s4">端末から試した結果<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>OpenWrt 25.12.7の仮想環境で、カメラ役から毎回新しいTCP接続でHTTPを要求した。テスト用に外部役は443番でも平文HTTPに応答させた。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>宛先</th>
+<th>wanへのIPv4許可のみ</th>
+<th>上流LANを拒否した後</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>家族用LAN内の機器・TCP 8080</td>
+<td>接続不可</td>
+<td>接続不可</td>
+</tr>
+<tr>
+<td>上流ルーター役・TCP 8080</td>
+<td>接続可</td>
+<td>接続不可</td>
+</tr>
+<tr>
+<td>外部役・TCP 443</td>
+<td>接続可</td>
+<td>接続可</td>
+</tr>
+</tbody></table>
+</div><p>SSHでは <code>fw4 check</code> で構文を確認し、<code>nft list chain inet fw4 forward_iot</code> で上流LAN宛ての拒否が <code>accept_to_wan</code> より前にあるかを見る。端末から新しい接続を試し、対象ルールのカウンターが増えると、どこで止まったかを追える。</p>
+<p>IPv4だけを使う構成では、最後の許可もIPv4に限定する。RAを停止するだけでIPv6の転送を禁止できるわけではない。上流と端末にIPv6の経路を設定し、近隣探索を通した追加試験では、許可を両方のアドレスファミリーに広げたときだけ、上流のテスト端末にIPv6のpingが届いた。同じWi-Fi内の端末同士を遮断したい場合は、APのクライアント分離も検討する。</p>
+<p>設定をやめる場合は、先に <code>IoT-Internet-v4</code> の許可を外し、その後で専用ルールを削除する。特定の機器だけを通したい場合は<a href="18-printer.html">プリンターの例</a>へ。</p>
+<p><a href="https://github.com/openwrt/firewall4/blob/master/root/usr/share/firewall4/templates/ruleset.uc">firewall4がルールを組み立てる順序</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="15-vlan.html"><small>前章　15</small>VLANを別のAPへ延ばす</a><a href="17-segments.html"><small>次章　17</small>ゲスト・IoT・仕事用のWi-Fi</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">WAN側にも家庭内の機器がある構成</a></li><li><a href="#s2">ルーター宛てと、通過する通信を分ける</a></li><li><a href="#s3">DHCPとDNSを受け付け、上流LANを除外する</a></li><li><a href="#s4">端末から試した結果</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

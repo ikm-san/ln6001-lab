@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>VLANを9条件で確かめる｜OpenWrtマニュアル</title><meta name="description" content="vlan.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/lab/vlan.html"><meta property="og:title" content="VLANを9条件で確かめる｜OpenWrtマニュアル"><meta property="og:description" content="vlan.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/lab/vlan.html"><link rel="stylesheet" href="../manual.css"><script defer src="../reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="../index.html#contents">目次</a><a href="../32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="../index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="../index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html">通信試験</a></nav><p class="category">検証環境</p><h1>VLANを9条件で確かめる</h1></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">vlan.sh</a></li></ol></details><div class="copy"><p>vlan.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。 <a href="index.html">検証に必要な環境と読み方</a>を先に確認してください。</p>
+<h2 id="s1">vlan.sh<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">#!/bin/sh
+# Only for an isolated Linux/OpenWrt lab with ip-full, bridge and veth.
+# All virtual ports are born in temporary network namespaces.
+set -eu
+[ &quot;$(id -u)&quot; = 0 ] || { echo &#39;root required in a disposable lab&#39; &gt;&amp;2; exit 2; }
+for tool in ip bridge ping awk; do
+    command -v &quot;$tool&quot; &gt;/dev/null 2&gt;&amp;1 || { echo &quot;missing $tool&quot; &gt;&amp;2; exit 2; }
+done
+s=&quot;msw-$$&quot;
+c=&quot;mleft-$$&quot;
+r=&quot;mright-$$&quot;
+owned=&#39;&#39;
+cleanup() {
+    status=$?
+    trap - EXIT
+    trap &#39;&#39; HUP INT TERM
+    set +e
+    for ns in $owned; do
+        if ! ip netns del &quot;$ns&quot;; then
+            printf &#39;cleanup required: %s\n&#39; &quot;$ns&quot; &gt;&amp;2
+            status=1
+        fi
+    done
+    exit &quot;$status&quot;
+}
+trap cleanup EXIT
+trap &#39;exit 130&#39; HUP INT TERM
+for ns in &quot;$s&quot; &quot;$c&quot; &quot;$r&quot;; do
+    ip netns add &quot;$ns&quot;
+    owned=&quot;$ns $owned&quot;
+    ip -n &quot;$ns&quot; link set lo up
+done
+ip -n &quot;$s&quot; link add t1 type veth peer name port1
+ip -n &quot;$s&quot; link set t1 netns &quot;$c&quot;
+ip -n &quot;$s&quot; link add t2 type veth peer name port2
+ip -n &quot;$s&quot; link set t2 netns &quot;$r&quot;
+ip -n &quot;$s&quot; link add br-test type bridge vlan_filtering 1 vlan_default_pvid 0
+ip -n &quot;$s&quot; link set br-test up
+for x in port1 port2; do
+    ip -n &quot;$s&quot; link set &quot;$x&quot; master br-test
+    ip -n &quot;$s&quot; link set &quot;$x&quot; up
+done
+br() { ip netns exec &quot;$s&quot; bridge &quot;$@&quot;; }
+br vlan add dev port1 vid 20 pvid untagged
+br vlan add dev port2 vid 20
+ip -n &quot;$c&quot; address add 192.168.20.5/24 dev t1
+ip -n &quot;$c&quot; link set t1 up
+ip -n &quot;$r&quot; link set t2 up
+ip -n &quot;$r&quot; link add link t2 name t2.20 type vlan id 20
+ip -n &quot;$r&quot; address add 192.168.20.1/24 dev t2.20
+ip -n &quot;$r&quot; link set t2.20 up
+case20() {
+    ip -n &quot;$c&quot; neigh flush dev t1 &gt;/dev/null
+    ip -n &quot;$r&quot; neigh flush dev t2.20 &gt;/dev/null
+    br vlan show
+    res=$(LC_ALL=C ip netns exec &quot;$c&quot; ping -q -c 2 -W 1 192.168.20.1 2&gt;&amp;1) || :
+    hits=$(printf &#39;%s\n&#39; &quot;$res&quot; | awk &#39;/packets transmitted/ {print $4; exit}&#39;)
+    printf &#39;%s received=%s expected=%s\n&#39; &quot;$1&quot; &quot;$hits&quot; &quot;$2&quot;
+    [ &quot;$hits&quot; = &quot;$2&quot; ] || { echo &#39;unexpected result&#39; &gt;&amp;2; exit 1; }
+}
+case20 ready 2
+br vlan del dev port2 vid 20
+case20 trunk_removed 0
+br vlan add dev port2 vid 20
+case20 trunk_restored 2
+br vlan del dev port1 vid 20
+br vlan add dev port1 vid 10 pvid untagged
+case20 wrong_pvid 0
+br vlan del dev port1 vid 10
+br vlan add dev port1 vid 20 pvid untagged
+case20 restored 2
+br vlan add dev port1 vid 20 untagged
+case20 no_pvid 0
+br vlan add dev port1 vid 20 pvid untagged
+case20 restored_pvid 2
+br vlan add dev port1 vid 20 pvid
+case20 tagged_on_access 0
+br vlan add dev port1 vid 20 pvid untagged
+case20 both_flags 2
+</code></pre>
+</div></div><a class="up" href="#top">ページの先頭へ ↑</a><p><a href="../index.html">目次へ</a>　<a href="index.html">通信試験の構成</a></p></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">vlan.sh</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="../index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

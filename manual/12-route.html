@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>宛先ごとに出口を変える。静的ルートとメトリック｜OpenWrtマニュアル</title><meta name="description" content="普段は wan からインターネットへ出る。拠点内の 10.96.0.0/24 宛てだけは wanb に接続した別のルーターへ渡したい。こんなとき、デフォルトルートの優先順位は変えずに済む。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/12-route.html"><meta property="og:title" content="宛先ごとに出口を変える。静的ルートとメトリック｜OpenWrtマニュアル"><meta property="og:description" content="普段は wan からインターネットへ出る。拠点内の 10.96.0.0/24 宛てだけは wanb に接続した別のルーターへ渡したい。こんなとき、デフォルトルートの優先順位は変えずに済む。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/12-route.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group2">Wi-Fiとアドレス配布</a></nav><p class="category">12　/　42</p><h1>宛先ごとに出口を変える。静的ルートとメトリック</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">今どちらに出ているか</a></li><li><a href="#s2">1行だけ経路を追加する</a></li><li><a href="#s3">数字の大きい90が選ばれた理由</a></li><li><a href="#s4">経路が正しくても届かなければ</a></li></ol></details><div class="copy"><p>普段は <code>wan</code> からインターネットへ出る。拠点内の <code>10.96.0.0/24</code> 宛てだけは <code>wanb</code> に接続した別のルーターへ渡したい。こんなとき、デフォルトルートの優先順位は変えずに済む。</p>
+<h2 id="s1">今どちらに出ているか<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>検証用のOpenWrtルーターには、次の二つの出口を用意した。ここで使うアドレスはすべて閉じた検証網のものだ。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>論理インターフェース</th>
+<th>デバイス</th>
+<th>次ホップ</th>
+<th align="right">デフォルトルートのメトリック</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>wan</td>
+<td>upl1</td>
+<td>10.71.0.1</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>wanb</td>
+<td>upl2</td>
+<td>10.72.0.1</td>
+<td align="right">20</td>
+</tr>
+</tbody></table>
+</div><p>［状態］→［ルーティング］で、経路のターゲット、ゲートウェイ、メトリックとテーブルを確認する。近隣機器の一覧とルーティングテーブルは別の欄にある。</p>
+<figure><a class="zoomable" href="images/lab-route-before.png" aria-label="拡大　追加前のアクティブなIPv4ルート。wanとwanbの既定経路が両方ともmainにあり、メトリックは10と20"><img loading="lazy" decoding="async" src="images/lab-route-before.png" alt="追加前のアクティブなIPv4ルート。wanとwanbの既定経路が両方ともmainにあり、メトリックは10と20" width="2184" height="1540"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>追加前のアクティブなIPv4ルート。wanとwanbの既定経路が両方ともmainにあり、メトリックは10と20</figcaption></figure><p>ここではmwan3を停止し、同じテーブルの経路で比較した。SSHから <code>ip route get</code> を実行すると、指定した宛先にルーター自身が送信するときの経路が分かる。実際の通信は発生しない。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ip -4 route get 10.96.0.8
+ip -4 route get 10.96.1.8
+</code></pre>
+</div><h2 id="s2">1行だけ経路を追加する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［ルーティング］でIPv4静的ルートを追加する。インターフェースを <code>wanb</code>、ルートタイプを <code>unicast</code>、ターゲットを <code>10.96.0.0/24</code>、ゲートウェイを <code>10.72.0.1</code> にする。詳細設定のメトリックは、違いを見やすくするために <code>90</code> とした。</p>
+<figure><a class="zoomable" href="images/lab-office.png" aria-label="拡大　wanbに経路を追加した画面。ターゲットと次ホップを指定する"><img loading="lazy" decoding="async" src="images/lab-office.png" alt="wanbに経路を追加した画面。ターゲットと次ホップを指定する" width="2184" height="1514"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>wanbに経路を追加した画面。ターゲットと次ホップを指定する</figcaption></figure><p>SSHから同じ内容を設定する場合は次のとおり。LuCIで追加した場合は重ねて実行しない。<code>office</code> が未使用で、<code>uci changes network</code> に別の変更がないことを先に確認する。作業は変更する経路を通らないLANから行う。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">uci set network.office=route
+uci set network.office.interface=&#39;wanb&#39;
+uci set network.office.target=&#39;10.96.0.0/24&#39;
+uci set network.office.gateway=&#39;10.72.0.1&#39;
+uci set network.office.metric=&#39;90&#39;
+uci changes network
+uci commit network
+/etc/init.d/network reload
+</code></pre>
+</div><h2 id="s3">数字の大きい90が選ばれた理由<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><figure><a class="zoomable" href="images/lab-route-after.png" aria-label="拡大　同じテーブルに10.96.0.0/24宛ての経路が加わった。インターフェースはwanb、メトリックは90"><img loading="lazy" decoding="async" src="images/lab-route-after.png" alt="同じテーブルに10.96.0.0/24宛ての経路が加わった。インターフェースはwanb、メトリックは90" width="2184" height="1540"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>同じテーブルに10.96.0.0/24宛ての経路が加わった。インターフェースはwanb、メトリックは90</figcaption></figure><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>宛先</th>
+<th>追加前</th>
+<th>追加後</th>
+<th>経路を削除した後</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10.96.0.8</td>
+<td>upl1</td>
+<td>upl2</td>
+<td>upl1</td>
+</tr>
+<tr>
+<td>10.96.1.8</td>
+<td>upl1</td>
+<td>upl1</td>
+<td>upl1</td>
+</tr>
+</tbody></table>
+</div><p>同一テーブルでは、宛先に一致するプレフィックスが長い経路を優先する。<code>10.96.0.8</code> に対しては <code>/24</code> が <code>/0</code> より具体的だ。メトリックの小さいデフォルトルートが優先されるのは、同じ <code>/0</code> 同士を比べたときだ。</p>
+<p>今回追加した経路だけを消すには、LuCIで該当行を削除して適用する。SSHなら <code>uci delete network.office</code>、<code>uci commit network</code>、<code>/etc/init.d/network reload</code> の順に実行する。</p>
+<h2 id="s4">経路が正しくても届かなければ<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p><code>ip route get</code> で確認したのは送信経路までだ。LANの端末から使うなら、<a href="16-firewall.html">ゾーン間の転送許可</a>と、相手側から送信元へ戻る経路も確認する。NATを使っている場合は、相手から見える送信元が変わる。</p>
+<p><a href="23-mwan.html">mwan3</a>やVPNで経路を制御している場合は <code>ip -4 rule show</code> も読む。パケットに付いたマークや送信元によって、参照するテーブル自体が異なる場合がある。</p>
+<p><a href="https://man7.org/linux/man-pages/man8/ip-route.8.html">ip-routeのgetとshowの違い</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="11-ipv6.html"><small>前章　11</small>IPv6の経路、PD、RA、DHCPv6</a><a href="13-uci.html"><small>次章　13</small>UCIの保存・適用・取り消し</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">今どちらに出ているか</a></li><li><a href="#s2">1行だけ経路を追加する</a></li><li><a href="#s3">数字の大きい90が選ばれた理由</a></li><li><a href="#s4">経路が正しくても届かなければ</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

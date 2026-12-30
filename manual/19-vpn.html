@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>外出先から自宅のNASに接続する｜WireGuardとTailscaleの選び方｜OpenWrtマニュアル</title><meta name="description" content="自宅のNASに接続する場合、最初に確認するのは、NAS自身にVPNソフトを入れられるか、自宅のルーターまで外からUDPが届くかの2点です。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/19-vpn.html"><meta property="og:title" content="外出先から自宅のNASに接続する｜WireGuardとTailscaleの選び方｜OpenWrtマニュアル"><meta property="og:description" content="自宅のNASに接続する場合、最初に確認するのは、NAS自身にVPNソフトを入れられるか、自宅のルーターまで外からUDPが届くかの2点です。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/19-vpn.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group4">VPNと回線の運用</a></nav><p class="category">19　/　42</p><h1>外出先から自宅のNASに接続する｜WireGuardとTailscaleの選び方</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">NASにTailscaleを入れられる</a></li><li><a href="#s2">NASにインストールできない</a></li><li><a href="#s3">鍵と接続先を自分で管理したい</a></li><li><a href="#s4">使う方式が決まったら</a></li><li><a href="#s5">接続の確認</a></li></ol></details><div class="copy"><p>自宅のNASに接続する場合、最初に確認するのは、NAS自身にVPNソフトを入れられるか、自宅のルーターまで外からUDPが届くかの2点です。</p>
+<p>対象はLN6001用の最新のOpenWrtコミュニティファームウェアです。OpenWrt 25.x以降を前提とします。WireGuardとTailscaleはどちらも組み込まれています。</p>
+<figure><a class="zoomable" href="images/vpnchoice.png" aria-label="拡大　直接インストール、経路広告、WireGuardの3方式を使い分ける"><img loading="lazy" decoding="async" src="images/vpnchoice.png" alt="直接インストール、経路広告、WireGuardの3方式を使い分ける" width="1440" height="1228"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>構成図</b>直接インストール、経路広告、WireGuardの3方式を使い分ける</figcaption></figure><p>Tailscaleを使う場合は、機器を参加させる前に、管理画面で<a href="https://tailscale.com/docs/features/access-control/acls">アクセス制御</a>を確認します。初期設定では同じtailnetの端末間で通信できます。既存の利用者への影響を確認し、広い許可を見直してから、必要な人とサービスだけを許可します。</p>
+<h2 id="s1">NASにTailscaleを入れられる<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>NASと外出先の端末を同じtailnetに参加させます。NASのTailscale上の名前かアドレスを指定して、許可した端末から必要なサービスだけに接続できることを確認します。自宅LAN全体の経路を広告する必要はありません。</p>
+<p>Tailscaleのアカウントと管理サービスを使います。ルーターのローカル管理用のアカウントとは別です。</p>
+<h2 id="s2">NASにインストールできない<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>OpenWrtルーターをTailscaleのサブネットルーターにします。LuCIの［VPN］→［Tailscale］を開きます。</p>
+<figure><a class="zoomable" href="images/r5-tailscale.png" aria-label="拡大　Tailscaleの起動前に［一般設定］を開いたところ。［ルートを受け入れる］はほかの機器が広告した経路を取り込む設定"><img loading="lazy" decoding="async" src="images/r5-tailscale.png" alt="Tailscaleの起動前に［一般設定］を開いたところ。［ルートを受け入れる］はほかの機器が広告した経路を取り込む設定" width="2496" height="1267"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>Tailscaleの起動前に［一般設定］を開いたところ。［ルートを受け入れる］はほかの機器が広告した経路を取り込む設定</figcaption></figure><ol>
+<li>NASのLAN側アドレスを固定し、ルーターからNASの目的のサービスに届くことを確認します。</li>
+<li>ルーター自身とNASへのアクセス権、経路の自動承認の範囲を確認します。すべての端末への許可が残っていると、狭い許可を追加しても制限できません。</li>
+<li>ルーターをtailnetに参加させ、許可した端末とポート、IP転送、ファイアウォールの設定を確認します。</li>
+<li>NASが <code>192.168.1.60</code> なら、広告する経路を <code>192.168.1.60/32</code> に絞れます。ほかの広告経路があればその設定も残します。自動承認の対象でなければ、管理画面で経路を承認します。外出先の端末ではサブネット経路を受け入れます。</li>
+</ol>
+<figure><a class="zoomable" href="images/r5-routes.png" aria-label="拡大　［一般設定］を下にスクロールし、［ルートをアドバタイズ］にNASの経路を指定する。［出口ノード］は「なし」のまま"><img loading="lazy" decoding="async" src="images/r5-routes.png" alt="［一般設定］を下にスクロールし、［ルートをアドバタイズ］にNASの経路を指定する。［出口ノード］は「なし」のまま" width="2496" height="1590"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［一般設定］を下にスクロールし、［ルートをアドバタイズ］にNASの経路を指定する。［出口ノード］は「なし」のまま</figcaption></figure><h2 id="s3">鍵と接続先を自分で管理したい<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>自宅のOpenWrtルーターが外からのUDPを受け取れる場合は、WireGuardで構成できます。上位ルーターの有無と、契約回線で外部から着信できる条件を先に確認します。DDNSで名前を付けても、着信条件は変わりません。</p>
+<ul>
+<li>自宅側と持ち出す端末で、それぞれ鍵を作ります。相手に登録するのは公開鍵です。</li>
+<li>持ち出す端末ではNASへの経路をVPNに向け、自宅側では、その端末に割り当てたトンネル内のアドレスをPeerに関連付けます。</li>
+<li>WireGuardの待ち受け用UDPと、VPNからNASへの転送を別々に許可します。NASの管理画面やSMBを直接WANに公開する必要はありません。</li>
+</ul>
+<p>次の画面は、WireGuardで接続した端末からNASの管理画面だけを許可する例です。方式を選んでいる段階では設定を加えず、確認する項目を見てください。実際の設定は<a href="20-wireguard.html">第20章</a>で行います。そちらとはアドレスが違うので、同名のルールを両方で作らないでください。</p>
+<ol>
+<li>［ネットワーク］→［ファイアウォール］→［一般設定］で、WireGuardのインターフェースが専用の <code>wg</code> ゾーンだけに所属し、転送の既定値が拒否になっていることを確認します。</li>
+<li><code>wg</code> から <code>lan</code> への一括転送や、NASへのアクセスを広く許可するルールがあれば、必要な通信を整理してから個別のルールに切り替えます。広い許可を残すと、次のルールを追加しても接続先は絞れません。</li>
+<li>［トラフィック・ルール］の例では、送信元ゾーンを <code>wg</code>、宛先ゾーンを <code>lan</code> にします。送信元の端末と宛先のNASをそれぞれ1台に限定し、NASがHTTPSで待ち受けているTCP 443番を許可します。</li>
+</ol>
+<figure><a class="zoomable" href="images/v-vpn.png" aria-label="拡大　［トラフィック・ルール］のVPN_NAS。送信元と宛先を1台ずつ指定し、TCP 443だけを許可した例"><img loading="lazy" decoding="async" src="images/v-vpn.png" alt="［トラフィック・ルール］のVPN_NAS。送信元と宛先を1台ずつ指定し、TCP 443だけを許可した例" width="2160" height="1900"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>［トラフィック・ルール］のVPN_NAS。送信元と宛先を1台ずつ指定し、TCP 443だけを許可した例</figcaption></figure><p>ファイル共有だけが必要な場合は、443番の代わりにSMBのTCP 445番を指定します。実際の用途に合うポートだけを選びます。</p>
+<h2 id="s4">使う方式が決まったら<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li><a href="20-wireguard.html">WireGuardで自宅までトンネルを張り、NASのTCP 443番だけを許可する</a></li>
+<li><a href="21-tailscale.html">TailscaleでNASへの経路を1台分だけ広告する</a></li>
+</ul>
+<p>各章でアドレスを含む構成例を示します。作業する章の表に合わせて、端末とNASのアドレスを置き換えてください。</p>
+<h2 id="s5">接続の確認<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>自宅のWi-Fiを切って、別の回線から同じ宛先を試します。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>結果</th>
+<th>次に確認すること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>VPN自体が接続できない</td>
+<td>認証状態、接続先、UDPの着信条件、上位ルーター</td>
+</tr>
+<tr>
+<td>VPNは接続済み、NASに届かない</td>
+<td>外出先のLANとのアドレス重複、経路、転送許可、戻り経路</td>
+</tr>
+<tr>
+<td>アドレスなら開くが名前では開けない</td>
+<td>DNS、使った名前、アプリの自動検出</td>
+</tr>
+<tr>
+<td>管理画面だけ許可したのに共有も開く</td>
+<td>既存の許可、別経路、接続済みセッション</td>
+</tr>
+</tbody></table>
+</div><p>持ち出す端末を紛失したら、該当するPeerの登録を外すか、Tailscaleの管理画面で当該端末のアクセスを止めます。端末ごとに資格情報を分けておくと、ほかの端末への影響を抑えられます。</p>
+<p><a href="https://www.wireguard.com/quickstart/">WireGuard Quick Start</a>　<a href="https://tailscale.com/docs/features/subnet-routers">Tailscaleのサブネットルーター</a>　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/services.config">組み込みパッケージ</a></p>
+<p>参照した配布版　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/README.md">コミュニティ版 261230（OpenWrt SNAPSHOT）</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="18-printer.html"><small>前章　18</small>プリンター1台への印刷だけを許可</a><a href="20-wireguard.html"><small>次章　20</small>WireGuardの経路と転送許可</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">NASにTailscaleを入れられる</a></li><li><a href="#s2">NASにインストールできない</a></li><li><a href="#s3">鍵と接続先を自分で管理したい</a></li><li><a href="#s4">使う方式が決まったら</a></li><li><a href="#s5">接続の確認</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

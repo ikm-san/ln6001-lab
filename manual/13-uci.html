@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>LuCIとSSHで同じ設定を扱う。UCIの保存と適用｜OpenWrtマニュアル</title><meta name="description" content="LuCIでDHCPの開始位置を変更した。別の画面で確認すると値は新しい。それでも以前のアドレスが割り当てられる。どの段階まで変更が進んだのか、UCIとdnsmasqの両方から調べる。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/13-uci.html"><meta property="og:title" content="LuCIとSSHで同じ設定を扱う。UCIの保存と適用｜OpenWrtマニュアル"><meta property="og:description" content="LuCIでDHCPの開始位置を変更した。別の画面で確認すると値は新しい。それでも以前のアドレスが割り当てられる。どの段階まで変更が進んだのか、UCIとdnsmasqの両方から調べる。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/13-uci.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group3">LANの分離と通信制御</a></nav><p class="category">13　/　42</p><h1>LuCIとSSHで同じ設定を扱う。UCIの保存と適用</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">まず一つの値を読む</a></li><li><a href="#s2">保存前に止めてみる</a></li><li><a href="#s3">commitした後、何が変わるか</a></li><li><a href="#s4">設定を戻す境目</a></li></ol></details><div class="copy"><p>LuCIでDHCPの開始位置を変更した。別の画面で確認すると値は新しい。それでも以前のアドレスが割り当てられる。どの段階まで変更が進んだのか、UCIとdnsmasqの両方から調べる。</p>
+<h2 id="s1">まず一つの値を読む<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">uci get dhcp.lan.start
+uci get dhcp.lan.limit
+uci changes dhcp
+</code></pre>
+</div><p><code>dhcp.lan.start</code> の先頭は設定ファイル <code>/etc/config/dhcp</code>、中央は名前付きセクション <code>lan</code>、最後はオプション <code>start</code> を指す。<code>limit</code> は配布する個数だ。<code>uci get dhcp.lan</code> でセクションの型も読める。</p>
+<p><code>@host[0]</code> のような表記は、同じ型のセクションを先頭から数えた位置だ。行を削除すると番号が動く。予約を変更する前には、対象の端末名や割り当て先を再度確認する。</p>
+<figure><a class="zoomable" href="images/lab-range.png" aria-label="拡大　LuCIでLANのDHCP開始位置と配布数を設定する"><img loading="lazy" decoding="async" src="images/lab-range.png" alt="LuCIでLANのDHCP開始位置と配布数を設定する" width="2184" height="1332"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>LuCIでLANのDHCP開始位置と配布数を設定する</figcaption></figure><h2 id="s2">保存前に止めてみる<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>以下は <code>192.168.1.0/24</code> の検証用LANでの例。先に <code>uci changes dhcp</code> が空であることと、LuCIの未適用変更がないことを確認する。別の人やAIが同じ設定を編集中なら作業を分ける。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">uci set dhcp.lan.start=&#39;120&#39;
+uci set dhcp.lan.limit=&#39;30&#39;
+uci changes dhcp
+uci get dhcp.lan.start
+</code></pre>
+</div><p>この時点で <code>uci get</code> には <code>120</code> が返る。取り消すなら、次の2行で指定した項目だけを戻せる。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">uci revert dhcp.lan.start
+uci revert dhcp.lan.limit
+</code></pre>
+</div><p>ここで取り消した場合は、もう一度設定してから次に進む。</p>
+<h2 id="s3">commitした後、何が変わるか<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">uci commit dhcp
+/etc/init.d/dnsmasq reload
+</code></pre>
+</div><p>OpenWrt 25.12.7の検証環境で、コマンドの実行を一段ずつ止めて比較した。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>段階</th>
+<th align="right">uci get</th>
+<th align="right">保存ファイル</th>
+<th>dnsmasq用の生成ファイル</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>変更前</td>
+<td align="right">100</td>
+<td align="right">100</td>
+<td>100〜249</td>
+</tr>
+<tr>
+<td>set後</td>
+<td align="right">120</td>
+<td align="right">100</td>
+<td>100〜249</td>
+</tr>
+<tr>
+<td>commit後</td>
+<td align="right">120</td>
+<td align="right">120</td>
+<td>100〜249</td>
+</tr>
+<tr>
+<td>reload後</td>
+<td align="right">120</td>
+<td align="right">120</td>
+<td>120〜149</td>
+</tr>
+</tbody></table>
+</div><p><code>commit dhcp</code> は <code>dhcp</code> 内の保留中の変更をまとめて保存する。変更後に読むサービスは項目によって異なる。この例ではDHCPv4を配るdnsmasqを再読み込みした。LuCIの［保存して適用］を使う場合は、この手順をSSHから重ねる必要はない。</p>
+<h2 id="s4">設定を戻す境目<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>保存した後は <code>revert</code> で前の値には戻らない。検証例では <code>start</code> を <code>100</code>、<code>limit</code> を <code>150</code> に再設定し、保存と再読み込みを行う。実際のルーターでは最初に控えた値を使う。元々なかった設定項目は追加した項目だけを削除する。</p>
+<p>手元の端末が同じアドレスを使い続けることもある。新旧の配布範囲が重なる場合、端末1台の結果だけで変更の成否は判定できない。<a href="09-dhcp.html">DHCPの配布範囲と予約</a>も合わせて確認する。</p>
+<p><a href="https://github.com/openwrt/uci">OpenWrtのUCI</a> ・ <a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/network/services/dnsmasq/files/dnsmasq.init">dnsmasqの設定生成処理</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="12-route.html"><small>前章　12</small>静的ルートとメトリック</a><a href="14-bridge.html"><small>次章　14</small>カメラ用ブリッジを手動で作る</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">まず一つの値を読む</a></li><li><a href="#s2">保存前に止めてみる</a></li><li><a href="#s3">commitした後、何が変わるか</a></li><li><a href="#s4">設定を戻す境目</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

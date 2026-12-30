@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtルーターにパッケージを追加する前に、apkでインストール済みか調べる｜OpenWrtマニュアル</title><meta name="description" content="DNSの設定を変えようとしたら、手順に「dnsmasq-fullをインストールする」と書いてあった。手元のOpenWrtルーターにその名前のパッケージは見当たらない。では、すぐに追加してよいでしょうか。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/25-packages.html"><meta property="og:title" content="OpenWrtルーターにパッケージを追加する前に、apkでインストール済みか調べる｜OpenWrtマニュアル"><meta property="og:description" content="DNSの設定を変えようとしたら、手順に「dnsmasq-fullをインストールする」と書いてあった。手元のOpenWrtルーターにその名前のパッケージは見当たらない。では、すぐに追加してよいでしょうか。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/25-packages.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group5">更新・保守・開発</a></nav><p class="category">25　/　42</p><h1>OpenWrtルーターにパッケージを追加する前に、apkでインストール済みか調べる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">LuCIでインストール済みの一覧を開く</a></li><li><a href="#s2">SSHで同じことを調べる</a></li><li><a href="#s3">必要な機能を確認する</a></li><li><a href="#s4">jqを一度追加し、不要なら削除する</a></li></ol></details><div class="copy"><p>DNSの設定を変えようとしたら、手順に「dnsmasq-fullをインストールする」と書いてあった。手元のOpenWrtルーターにその名前のパッケージは見当たらない。では、すぐに追加してよいでしょうか。</p>
+<p>まず、いまDNSとDHCPを担当しているプログラムを確認します。<code>dnsmasq</code> と <code>dnsmasq-full</code> はパッケージ名が違っていても、同じ場所に実行ファイルを置きます。パッケージを入れ替えると、家中の機器が使っているDNSやDHCPにも影響します。</p>
+<p>対象はLinksys Velop WRT Pro 7（LN6001）用の最新のコミュニティファームウェアです。OpenWrt 25.x以降の <code>apk</code> を使います。</p>
+<h2 id="s1">LuCIでインストール済みの一覧を開く<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>［システム］→［ソフトウェア］を選びます。［インストール済み］タブを開き、［フィルター］に <code>dnsmasq</code> と入力します。</p>
+<figure><a class="zoomable" href="images/r5-installed.png" aria-label="拡大　［フィルター］に「dnsmasq」と入力すると2件。［パッケージ名］がdnsmasqなのは上の行だけ"><img loading="lazy" decoding="async" src="images/r5-installed.png" alt="［フィルター］に「dnsmasq」と入力すると2件。［パッケージ名］がdnsmasqなのは上の行だけ" width="2496" height="1320"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［フィルター］に「dnsmasq」と入力すると2件。［パッケージ名］がdnsmasqなのは上の行だけ</figcaption></figure><p>［パッケージのダウンロードとインストール］は別の欄です。インストール済みかどうかを調べるだけなら、［リストを更新］や［削除］を押す必要はありません。</p>
+<p>このLN6001では、<code>dnsmasq</code> と <code>adblock</code> の2件が表示されました。なぜ <code>adblock</code> まで出てくるのか。右の［説明］を見ると、ここにも <code>dnsmasq</code> と書いてあります。</p>
+<p>導入済みのパッケージを判別するときは、左端の［パッケージ名］を見ます。この例で入っているのは <code>dnsmasq</code> の <code>2.93-r30</code> です。</p>
+<p>この画面ではサイズ欄に「.ipk」という表記が残っています。ここで使うパッケージ管理コマンドは <code>apk</code> です。</p>
+<h2 id="s2">SSHで同じことを調べる<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>管理用LANからSSHでログインして、次を実行します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">apk list --installed &#39;dnsmasq*&#39;
+command -v dnsmasq
+apk info --who-owns /usr/sbin/dnsmasq
+</code></pre>
+</div><p>1行目は名前が <code>dnsmasq</code> で始まるパッケージの一覧、2行目はコマンドの場所、3行目はそのファイルをインストールしたパッケージを調べます。2行目で別の場所が表示されたら、3行目のパスも合わせます。</p>
+<p>以下はOpenWrt 25.12.7の仮想環境での実行例です。実機の画面とはリビジョンが異なります。1行目はパッケージ名とバージョンだけを抜き出しています。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-text">dnsmasq-2.93-r6
+/usr/sbin/dnsmasq
+/usr/sbin/dnsmasq is owned by dnsmasq-2.93-r6
+</code></pre>
+</div><p>同じ環境で <code>apk info -e dnsmasq</code> の終了ステータスは0、<code>apk info -e dnsmasq-full</code> は1でした。後者だけを見て「DNSの機能が入っていない」と判断すると、動いているサービスを入れ替えることになります。</p>
+<h2 id="s3">必要な機能を確認する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>たとえば、DNSSECの署名を検証したい場合は、<code>dnsmasq --version</code> の <code>Compile time options</code> を見ます。<code>DNSSEC</code> なら検証機能を含むビルド、<code>no-DNSSEC</code> なら含まないビルドです。対応していても、実際に検証を有効にしているか、どのプロセスがDNSを処理しているかは別に確認します。</p>
+<p>今回の仮想環境では <code>no-DNSSEC</code> でした。これは先ほどの <code>dnsmasq-2.93-r6</code> での結果です。LN6001でも同じかどうかは、手元のルーターでコマンドを実行して確認してください。</p>
+<p>追加が必要な場合、先に設定をバックアップして、有線の管理経路を残します。管理画面の空き容量を確認してから、［リストを更新］で、現在のファームウェアが参照する配布元の情報を取得します。</p>
+<p>［利用可能］で目的のパッケージを検索し、インストール前の確認画面で依存関係を見ます。既存のDNSやDHCPサービスを削除する必要がある場合は、そこで一度止めてください。ここで扱ったのは導入済みの機能を特定するところまでです。</p>
+<p>カーネルモジュールで依存関係のエラーが出るときは、インストール済みのカーネルとパッケージの組み合わせを確認します。別の配布元のパッケージを混ぜたり、依存関係の検査を無効にしたりせず、必要に応じて本体と追加パッケージを同じ構成でビルドします。</p>
+<p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/network/services/dnsmasq/Makefile">OpenWrt 25.12のdnsmasqのビルド設定</a>　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/README.md">コミュニティファームウェアのパッケージ構成</a></p>
+<h2 id="s4">jqを一度追加し、不要なら削除する<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>JSONを扱う <code>jq</code> を例に、変更予定と実際の状態を確認します。すでにインストールされていた場合は、最後の削除まで進めないでください。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">apk info -e jq
+echo $?
+df -h /
+apk update
+apk add --simulate jq
+</code></pre>
+</div><p>最初の終了ステータスが <code>0</code> なら導入済みです。未導入で、参照先の更新が成功し、予定に意図しない入れ替えがなければ追加します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">apk add jq
+apk info -e jq
+ifstatus lan | jq -r &#39;.up&#39;
+</code></pre>
+</div><p>一つの値が欲しいだけなら、<code>ifstatus lan | jsonfilter -e &#39;@.up&#39;</code> でも取得できます。今回だけの試用で、ほかの処理が <code>jq</code> に依存していなければ以下で削除できます。削除予定を先に確認します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">apk del --simulate jq
+apk del jq
+apk info -e jq
+echo $?
+</code></pre>
+</div><p>OpenWrt 25.12.7の検証では、同じリリースの配布ファイルを隔離環境に用意しました。<code>apk info -e jq</code> の終了ステータスは、追加前とシミュレーション直後が <code>1</code>、実際の追加後は <code>0</code>、削除後は <code>1</code> でした。</p>
+<p>OpenWrt全体を新しくしたい場合は、個別パッケージを一括更新する前に、<a href="27-upgrade.html">ファームウェアのアップグレード</a>を検討します。</p>
+<p>参照した配布版　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/README.md">コミュニティ版 261230（OpenWrt SNAPSHOT）</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="24-sqm.html"><small>前章　24</small>SQMの帯域と通話中の遅延</a><a href="26-backup.html"><small>次章　26</small>設定と自作ファイルのバックアップ</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">LuCIでインストール済みの一覧を開く</a></li><li><a href="#s2">SSHで同じことを調べる</a></li><li><a href="#s3">必要な機能を確認する</a></li><li><a href="#s4">jqを一度追加し、不要なら削除する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

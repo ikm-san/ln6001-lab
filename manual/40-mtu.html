@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>小さい通信は通るのに、大きな転送が止まる。MTUを調べる｜OpenWrtマニュアル</title><meta name="description" content="Webサイトの名前は引ける。接続も始まる。それでも、データを送受信し始めると止まる。DNSの応答を確認した後は、IPv4とIPv6の違い、経路、パケットの大きさを順に調べる。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/40-mtu.html"><meta property="og:title" content="小さい通信は通るのに、大きな転送が止まる。MTUを調べる｜OpenWrtマニュアル"><meta property="og:description" content="Webサイトの名前は引ける。接続も始まる。それでも、データを送受信し始めると止まる。DNSの応答を確認した後は、IPv4とIPv6の違い、経路、パケットの大きさを順に調べる。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/40-mtu.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group7">OpenWrtの仕組みと運用</a></nav><p class="category">40　/　42</p><h1>小さい通信は通るのに、大きな転送が止まる。MTUを調べる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">最初に確認するのは出口</a></li><li><a href="#s2">同じ宛先でデータ長だけを変える</a></li><li><a href="#s3">実際の回線で調べるとき</a></li></ol></details><div class="copy"><p>Webサイトの名前は引ける。接続も始まる。それでも、データを送受信し始めると止まる。DNSの応答を確認した後は、IPv4とIPv6の違い、経路、パケットの大きさを順に調べる。</p>
+<p>MTUは、そのリンクで分割せずに運べるIPパケットの大きさの上限だ。送信元から宛先までの経路で最も小さいMTUをパスMTUと呼ぶ。Macからルーターまでが1,500バイトでも、そこから先のトンネルで使える大きさが同じとは限らない。</p>
+<h2 id="s1">最初に確認するのは出口<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>SSHでOpenWrtルーターに接続する。次の例では、インターネットに出る論理インターフェースを <code>wan</code> とする。IPv4 over IPv6やマルチWANを使う場合は、実際にパケットが出るインターフェースを<a href="12-route.html">経路表</a>で先に確かめる。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">if state=$(ifstatus wan); then
+    dev=$(jsonfilter -s &quot;$state&quot; -e &#39;@.l3_device&#39;)
+    if [ -n &quot;$dev&quot; ] &amp;&amp; [ -r &quot;/sys/class/net/$dev/mtu&quot; ]; then
+        printf &#39;%s MTU=&#39; &quot;$dev&quot;
+        cat &quot;/sys/class/net/$dev/mtu&quot;
+    else
+        echo &#39;稼働中のデバイスを確認できません&#39;
+    fi
+fi
+</code></pre>
+</div><p>LuCIでは［ネットワーク］→［インターフェース］→［デバイス］で、対象のデバイスの［設定…］を開く。以下はLAN側の例。ここで読めるのはこのデバイスの値で、通信先までのパスMTUは表示されない。確認したら保存せずに閉じる。</p>
+<figure><a class="zoomable" href="images/lab-mtu.png" aria-label="拡大　br-lanの［デバイスの一般オプション］。MTU欄の1500はこのブリッジの値"><img loading="lazy" decoding="async" src="images/lab-mtu.png" alt="br-lanの［デバイスの一般オプション］。MTU欄の1500はこのブリッジの値" width="2184" height="1890"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>br-lanの［デバイスの一般オプション］。MTU欄の1500はこのブリッジの値</figcaption></figure><h2 id="s2">同じ宛先でデータ長だけを変える<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>ここからは隔離したIPv4の実験だ。送信元から中継ルーターまでのMTUは1,500、中継ルーターの送出側は1,400にした。分割禁止を指定してICMP Echo Requestを送る。</p>
+<p>通常のIPv4ヘッダーが20バイト、ICMP Echoのヘッダーが8バイト。<code>ping -s</code> に指定するのは残りのデータ長なので、<code>1400 − 20 − 8 = 1372</code> がこの条件での境界になる。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th align="right">データ長</th>
+<th align="right">IPパケット長</th>
+<th align="right">中継ルーターの入力で観測した要求</th>
+<th>送信元が受け取った結果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1,372</td>
+<td align="right">1,400</td>
+<td align="right">1件</td>
+<td>応答あり</td>
+</tr>
+<tr>
+<td align="right">1,373</td>
+<td align="right">1,401</td>
+<td align="right">1件</td>
+<td>中継ルーターからMTU 1,400の通知</td>
+</tr>
+<tr>
+<td align="right">1,373を再送</td>
+<td align="right">1,401</td>
+<td align="right">0件</td>
+<td>送信元で大きすぎると判定</td>
+</tr>
+<tr>
+<td align="right">1,372に戻す</td>
+<td align="right">1,400</td>
+<td align="right">1件</td>
+<td>応答あり</td>
+</tr>
+</tbody></table>
+</div><p>送信元でも同時に計測した。1,401バイトの初回だけICMP Type 3 Code 4の通知が1件届き、2回目には送信元でも要求が0件だった。2回目に大きいパケットが中継ルーターまで届かないのは、最初に通知されたMTUを送信元が覚えていたためだ。Linuxでは <code>ip -4 route get</code> で宛先の経路を引くと、学習したMTUを確認できた。<a href="lab/index.html">実験の構成とスクリプト</a>では、経路を作るところから試せる。</p>
+<h2 id="s3">実際の回線で調べるとき<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li>IPv4とIPv6で同じ宛先名を使い、どちらで止まるかを分ける。ここで使った28バイトの差し引きはIPv4でオプションがない例に限る。</li>
+<li>pingが無応答でも、相手や途中の機器がICMPに応答しない可能性がある。サイズを変えても常に無応答なら、判断材料にできない。</li>
+<li><a href="34-capture.html">WAN側とLAN側の観測</a>で、該当する経路のMTU通知や再送を照合する。IPv4のFragmentation NeededとIPv6のPacket Too Bigを区別する。</li>
+<li>TCPのMSS調整が作用するのはTCP通信だ。UDPにも効く設定として扱わない。MSSやMTUを変える前に、契約サービスが指定する値、変更対象、変更前の値を確認する。</li>
+</ul>
+<p>この実験の1,400は境界を作るために選んだ値だ。回線設定の推奨値ではない。</p>
+<p><a href="https://www.rfc-editor.org/rfc/rfc1191.html">IPv4のPath MTU Discovery</a>　<a href="https://www.rfc-editor.org/rfc/rfc8201.html">IPv6のPath MTU Discovery</a>　<a href="https://man7.org/linux/man-pages/man8/ping.8.html">iputilsのping</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="39-storage.html"><small>前章　39</small>空き容量とメモリーの読み方</a><a href="41-ssh.html"><small>次章　41</small>MacでSSH公開鍵を作って登録</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">最初に確認するのは出口</a></li><li><a href="#s2">同じ宛先でデータ長だけを変える</a></li><li><a href="#s3">実際の回線で調べるとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

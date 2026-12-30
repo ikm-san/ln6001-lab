@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>IPアドレスは分かる。どのLANポートの先に機器があるか｜OpenWrtマニュアル</title><meta name="description" content="DHCPのリースにNASの名前が残っている。LANケーブルの接続先を変更した後も同じアドレスが表示される。では今、NASはどのポートの先にあるのだろう。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/42-neigh.html"><meta property="og:title" content="IPアドレスは分かる。どのLANポートの先に機器があるか｜OpenWrtマニュアル"><meta property="og:description" content="DHCPのリースにNASの名前が残っている。LANケーブルの接続先を変更した後も同じアドレスが表示される。では今、NASはどのポートの先にあるのだろう。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/42-neigh.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group7">OpenWrtの仕組みと運用</a></nav><p class="category">42　/　42</p><h1>IPアドレスは分かる。どのLANポートの先に機器があるか</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">ルーターから見て同じLANか</a></li><li><a href="#s2">ARPの記録を調べる</a></li><li><a href="#s3">FDBでポートを引く</a></li><li><a href="#s4">片方の表だけに記録が残る場合</a></li></ol></details><div class="copy"><p>DHCPのリースにNASの名前が残っている。LANケーブルの接続先を変更した後も同じアドレスが表示される。では今、NASはどのポートの先にあるのだろう。</p>
+<p>調べるときは、IPアドレス、MACアドレス、ブリッジのポートを順番に照合する。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>情報</th>
+<th>対応関係</th>
+<th>記録される契機</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DHCPリース</td>
+<td>貸し出したIPアドレスとクライアント</td>
+<td>アドレスを配布・更新したとき</td>
+</tr>
+<tr>
+<td>IPv4の近隣テーブル</td>
+<td>同じリンク上のIPv4アドレスとMACアドレス</td>
+<td>ARPで相手を調べたときなど</td>
+</tr>
+<tr>
+<td>ブリッジのFDB</td>
+<td>MACアドレスと出力ポート。VLANも考慮する</td>
+<td>フレームの送信元を学習したときなど</td>
+</tr>
+</tbody></table>
+</div><h2 id="s1">ルーターから見て同じLANか<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>対象のNASを <code>192.168.1.30</code> とする。まずOpenWrtルーターのSSHで次を実行する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ip -4 route get 192.168.1.30
+</code></pre>
+</div><p><code>dev br-lan</code> が出て <code>via</code> がなければ、この例では同じリンクにある。<code>via</code> があれば、ルーターがこのリンク上でMACアドレスを調べる相手は次ホップだ。NASと同じリンクにある機器から調べ直す。</p>
+<h2 id="s2">ARPの記録を調べる<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ip -4 neigh show to 192.168.1.30 dev br-lan
+</code></pre>
+</div><p><code>lladdr</code> の後ろにあるのが相手のMACアドレスだ。<code>REACHABLE</code> は最近到達を確認した状態。<code>STALE</code> は、対応は記録されているが最近の到達確認がない状態だ。ケーブルが抜けたという意味ではない。</p>
+<p>何もなければ、接続が許可されている対象に対して通常の通信を一度行う。LAN内の2台が直接通信しただけでは、ルーター自身の近隣テーブルに記録ができない場合がある。<code>INCOMPLETE</code> や <code>FAILED</code> が続く場合は、相手の電源、所属VLAN、アドレス設定を照合する。</p>
+<h2 id="s3">FDBでポートを引く<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p><code>bridge</code> コマンドが必要だ。見つからない場合は<a href="25-packages.html">パッケージの確認</a>で <code>ip-bridge</code> を調べる。次はMACアドレスを画面に表示せず、近隣テーブルで見つけた値に一致する動的エントリーのポート名だけを表示する例だ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">mac=$(ip -4 neigh show to 192.168.1.30 dev br-lan |
+    awk &#39;{for (i=1; i&lt;NF; i++) if ($i==&quot;lladdr&quot;) print $(i+1)}&#39;)
+if [ -n &quot;$mac&quot; ]; then
+    bridge fdb show br br-lan |
+    awk -v m=&quot;$mac&quot; &#39;$1==m &amp;&amp; !/permanent|static/ {
+        for (i=1; i&lt;NF; i++) if ($i==&quot;dev&quot;) print $(i+1)
+    }&#39;
+else
+    echo &#39;近隣テーブルにMACアドレスがありません&#39;
+fi
+</code></pre>
+</div><p>同じポートの先にスイッチやAPがある場合、機器の直結まではわからない。VLANが複数ある場合は、対象のVLAN IDと<a href="15-vlan.html">ポートの所属</a>も確認する。ハードウェア側の転送やエントリーの加齢で、ソフトウェアから対象が見えない場合もある。</p>
+<figure><a class="zoomable" href="images/lab-devices.png" aria-label="拡大　［ネットワーク］→［インターフェース］→［デバイス］。ブリッジと個々のデバイスを確認する画面。ポート名は機種によって異なる"><img loading="lazy" decoding="async" src="images/lab-devices.png" alt="［ネットワーク］→［インターフェース］→［デバイス］。ブリッジと個々のデバイスを確認する画面。ポート名は機種によって異なる" width="2184" height="1698"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>［ネットワーク］→［インターフェース］→［デバイス］。ブリッジと個々のデバイスを確認する画面。ポート名は機種によって異なる</figcaption></figure><h2 id="s4">片方の表だけに記録が残る場合<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>仮想スイッチで端末とNASを接続し、両者の通信後に記録を1種類ずつ削除した。端末側のARPとスイッチ側のFDBを分けて確認した結果が次の表だ。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>端末のARPにNASの記録</th>
+<th>スイッチのFDBにNASの記録</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>最初の通信後</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>端末のARPだけ削除</td>
+<td>なし</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>再度通信</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>スイッチのFDBだけ削除</td>
+<td>あり</td>
+<td>なし</td>
+</tr>
+<tr>
+<td>再度通信</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+</tbody></table>
+</div><p>NASのリースを見つけた時点で調べるのをやめると、ここでの違いはわからない。<a href="lab/index.html">通信試験の条件とスクリプト</a>は実際のLANに触れずにこの差を確認するためのものだ。</p>
+<p><a href="https://man7.org/linux/man-pages/man8/ip-neighbour.8.html">Linuxの近隣テーブル</a>　<a href="https://man7.org/linux/man-pages/man8/bridge.8.html">bridge fdbのマニュアル</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="41-ssh.html"><small>前章　41</small>MacでSSH公開鍵を作って登録</a><a href="index.html#contents"><small>目次</small>全42章を見る</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">ルーターから見て同じLANか</a></li><li><a href="#s2">ARPの記録を調べる</a></li><li><a href="#s3">FDBでポートを引く</a></li><li><a href="#s4">片方の表だけに記録が残る場合</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

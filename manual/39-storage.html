@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>パッケージを追加できないとき、どの空き容量を見るか｜OpenWrtマニュアル</title><meta name="description" content="LuCIの［利用可能な合計］が約243 MiBでも、100 MiBのファイルを保存できるとは限らない。画面のどこにその数字が出ているかで、理由が変わる。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/39-storage.html"><meta property="og:title" content="パッケージを追加できないとき、どの空き容量を見るか｜OpenWrtマニュアル"><meta property="og:description" content="LuCIの［利用可能な合計］が約243 MiBでも、100 MiBのファイルを保存できるとは限らない。画面のどこにその数字が出ているかで、理由が変わる。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/39-storage.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group7">OpenWrtの仕組みと運用</a></nav><p class="category">39　/　42</p><h1>パッケージを追加できないとき、どの空き容量を見るか</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">書き込みたいパスを指定して調べる</a></li><li><a href="#s2">一時ファイルを置くとどこが減るか</a></li><li><a href="#s3">空き容量が少ないとき</a></li><li><a href="#s4">メモリー使用量が気になるとき</a></li></ol></details><div class="copy"><p>LuCIの［利用可能な合計］が約243 MiBでも、100 MiBのファイルを保存できるとは限らない。画面のどこにその数字が出ているかで、理由が変わる。</p>
+<figure><a class="zoomable" href="images/lab-resources.png" aria-label="拡大　［状態］→［概要］。メモリーの「利用可能な合計」と、ストレージの「ディスク領域」「一時領域」は別の値"><img loading="lazy" decoding="async" src="images/lab-resources.png" alt="［状態］→［概要］。メモリーの「利用可能な合計」と、ストレージの「ディスク領域」「一時領域」は別の値" width="2184" height="1820"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>［状態］→［概要］。メモリーの「利用可能な合計」と、ストレージの「ディスク領域」「一時領域」は別の値</figcaption></figure><p>上はOpenWrt 25.12.7を動かした仮想機の画面だ。メモリーに約243 MiBの余裕があっても、この機器のディスク領域は全体で約98 MiBしかない。LN6001の搭載容量を示す値ではない。</p>
+<h2 id="s1">書き込みたいパスを指定して調べる<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>LuCIで［状態］→［概要］の［ストレージ］を開く。SSHなら次を実行する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">df -h / /etc /usr /tmp
+[ ! -d /overlay ] || df -h /overlay
+readlink -f /var
+</code></pre>
+</div><p><code>df</code> の右端にあるマウント先と、空き容量の列を組み合わせて読む。同じファイルシステムが複数行に出ても、空き容量は合計しない。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>場所</th>
+<th>何を確認するか</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/etc/config</code></td>
+<td>設定ファイルを保存する場所の空き</td>
+</tr>
+<tr>
+<td><code>/usr</code></td>
+<td>プログラムやライブラリを追加する場所の空き</td>
+</tr>
+<tr>
+<td><code>/tmp</code></td>
+<td>一時ファイルが使える領域。この例ではメモリーを使うtmpfs</td>
+</tr>
+<tr>
+<td><code>/overlay</code></td>
+<td>読み取り専用のベースに変更を重ねる構成で、書き込み先に使う領域</td>
+</tr>
+</tbody></table>
+</div><p>読み取り専用のSquashFSをベースにした機器では、<code>/rom</code> 側の使用率が100%でも、それだけで書き込み先が満杯とは判断できない。一方、書き込み可能なルートファイルシステムを使う構成もある。検証機では <code>df -h /overlay</code> と <code>df -h /</code> が同じ <code>/dev/root</code> を指していた。ディレクトリー名だけでは区別できない。</p>
+<h2 id="s2">一時ファイルを置くとどこが減るか<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>仮想機で <code>/tmp</code> に1 MiBのファイルを作り、削除する前後で <code>df -k / /tmp</code> を比較した。表は使用量で、単位はKiB。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th align="right">ルート領域</th>
+<th align="right">一時領域</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>作成前</td>
+<td align="right">28,424</td>
+<td align="right">16,880</td>
+</tr>
+<tr>
+<td>作成後</td>
+<td align="right">28,424</td>
+<td align="right">17,904</td>
+</tr>
+<tr>
+<td>削除後</td>
+<td align="right">28,424</td>
+<td align="right">16,880</td>
+</tr>
+</tbody></table>
+</div><p>一時領域に置いた1,024 KiBだけが増減した。<code>/tmp</code> を空けても、この構成で <code>/usr</code> に書き込める量は増えない。反対に、大きなファイルを <code>/tmp</code> に置くとメモリーに影響する。</p>
+<h2 id="s3">空き容量が少ないとき<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>エラーがダウンロード中、展開中、設定保存中のどこで出たかを確認する。作業用ファイルとインストール先が別の領域にあることがある。</li>
+<li><code>du -sk /tmp/* 2&gt;/dev/null | sort -n | tail</code> で大きい項目を確認する。ファイル名も管理情報なので、一覧をそのまま共有しない。自分で作った一時ファイルを特定できる場合だけ片付ける。</li>
+<li>常設する領域が足りなければ、<a href="25-packages.html">追加したパッケージ</a>と依存関係を確認する。読み取り専用のイメージに元から入っているプログラムは、あとから削除しても元の領域を再利用できない。必要なら<a href="29-build.html">ビルド時の構成</a>を見直す。</li>
+</ol>
+<h2 id="s4">メモリー使用量が気になるとき<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">grep -E &#39;^(MemTotal|MemAvailable|MemFree|Cached|Buffers):&#39; /proc/meminfo
+</code></pre>
+</div><p><code>MemFree</code> は現在未使用の量、<code>MemAvailable</code> は再利用可能なキャッシュなども考慮した目安だ。アプリの起動前後で比較し、時間の経過とともに減り続けるのか、使い終わると戻るのかを確認する。メモリー不足でプロセスが停止した疑いがあれば<a href="30-logs.html">ログ</a>と時刻を照合する。</p>
+<p><a href="https://github.com/openwrt/fstools/blob/master/libfstools/overlay.c">OpenWrtのoverlay実装</a>　<a href="https://man7.org/linux/man-pages/man5/proc_meminfo.5.html">Linuxのメモリー統計</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="38-netifd.html"><small>前章　38</small>ubusでnetifdの稼働状態を読む</a><a href="40-mtu.html"><small>次章　40</small>大きな転送だけ止まるときのMTU</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">書き込みたいパスを指定して調べる</a></li><li><a href="#s2">一時ファイルを置くとどこが減るか</a></li><li><a href="#s3">空き容量が少ないとき</a></li><li><a href="#s4">メモリー使用量が気になるとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

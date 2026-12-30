@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>WANまで届いたTCP接続要求が、LANへ出たかをtcpdumpで調べる｜OpenWrtマニュアル</title><meta name="description" content="ポート転送を追加してもWebサーバーが開けない。ルーターに届く前に止まっているのか。届いたけれど転送されていないのか。二つのインターフェースを同時に観測すると、次に調べる場所を絞れる。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/34-capture.html"><meta property="og:title" content="WANまで届いたTCP接続要求が、LANへ出たかをtcpdumpで調べる｜OpenWrtマニュアル"><meta property="og:description" content="ポート転送を追加してもWebサーバーが開けない。ルーターに届く前に止まっているのか。届いたけれど転送されていないのか。二つのインターフェースを同時に観測すると、次に調べる場所を絞れる。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/34-capture.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">34　/　42</p><h1>WANまで届いたTCP接続要求が、LANへ出たかをtcpdumpで調べる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">1件の通信に絞る</a></li><li><a href="#s2">有効にしたときだけLAN側でSYNが見えた</a></li><li><a href="#s3">送信元の制限だけを確かめる</a></li><li><a href="#s4">観測結果に応じて調べる場所</a></li></ol></details><div class="copy"><p><a href="33-port.html">ポート転送</a>を追加してもWebサーバーが開けない。ルーターに届く前に止まっているのか。届いたけれど転送されていないのか。二つのインターフェースを同時に観測すると、次に調べる場所を絞れる。</p>
+<h2 id="s1">1件の通信に絞る<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>ここでは自分で用意した閉じた検証回線を使う。上流の端末 <code>10.71.0.1</code> からWANの <code>10.71.0.2:18080</code> へ接続する。転送先は <code>192.168.1.30:8080</code>。使用したパッケージは <code>tcpdump-mini</code> だ。WANのデバイス名は <code>ifstatus wan | jsonfilter -e &#39;@.l3_device&#39;</code> で確認する。</p>
+<p>SSHを2画面開く。先に両方でコマンドを実行し、上流の端末から1回だけ接続する。出力はアドレスを含むので手元だけで確認する。本文や認証データを表示するオプションは使わない。</p>
+<p><strong>WAN側の接続要求</strong>を確認する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">tcpdump -ni upl1 -c 1 &#39;src host 10.71.0.1 and dst host 10.71.0.2 and tcp dst port 18080&#39;
+</code></pre>
+</div><p><strong>LAN側では変換後の宛先</strong>で待つ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">tcpdump -ni br-lan -c 1 &#39;src host 10.71.0.1 and dst host 192.168.1.30 and tcp dst port 8080&#39;
+</code></pre>
+</div><p><code>-n</code> は名前解決をせず、<code>-i</code> はデバイスを選ぶ。<code>-c 1</code> は条件に合う最初のパケットで終了する指定だ。接続に失敗し、待ち続けている側はControl＋Cで止める。今回見たのは新規接続を始める <code>Flags [S]</code> の行だ。出力の行数だけを数えると、停止時の空行まで数えることがある。</p>
+<h2 id="s2">有効にしたときだけLAN側でSYNが見えた<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lab-Webの状態</th>
+<th align="right">WANでSYNを確認</th>
+<th align="right">LANでSYNを確認</th>
+<th align="right">応答取得</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>作成前</td>
+<td align="right">3/3</td>
+<td align="right">0/3</td>
+<td align="right">0/3</td>
+</tr>
+<tr>
+<td>有効</td>
+<td align="right">3/3</td>
+<td align="right">3/3</td>
+<td align="right">3/3</td>
+</tr>
+<tr>
+<td>無効</td>
+<td align="right">3/3</td>
+<td align="right">0/3</td>
+<td align="right">0/3</td>
+</tr>
+<tr>
+<td>再び有効</td>
+<td align="right">3/3</td>
+<td align="right">3/3</td>
+<td align="right">3/3</td>
+</tr>
+</tbody></table>
+</div><p>いずれも新しいTCP接続を使った。ファイアウォールのルールは、<code>nft list chain inet fw4 dstnat_wan</code> で <code>Lab-Web</code> がどの宛先へ書き換えているかを見る。カウンターは試験前後の差で判断する。</p>
+<h2 id="s3">送信元の制限だけを確かめる<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>同じ回線、同じ端末、同じ接続先のまま、上流側で使う送信元だけを <code>10.71.0.1</code> から <code>10.71.0.11</code> に変更した。許可していた前者は3回とも応答を取得できた。後者は3回とも失敗し、元に戻すと再び3回とも成功した。</p>
+<p>この試験で別の送信元のパケットを観測するなら、上のフィルターの <code>src host</code> も変更する。変更し忘れると、ルーターに届いていても何も表示されない。</p>
+<h2 id="s4">観測結果に応じて調べる場所<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li>WANにも見えない場合は、測定デバイス、フィルター、接続先アドレス、上流の経路を確認する。</li>
+<li>WANだけで見えた場合は、外部ポート、プロトコル、送信元条件、ルールの順番を確認する。</li>
+<li>LANでも見えた場合は、サーバーの待ち受け、端末側のファイアウォール、応答が戻る経路を確認する。上のフィルターは要求方向だけを見るので、応答の有無は送信元と宛先を入れ替えて調べる。</li>
+</ul>
+<p>試験後は観測を終了し、検証用の転送ルールを削除する。<a href="https://man7.org/linux/man-pages/man8/tcpdump.8.html">tcpdumpのオプション</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="33-port.html"><small>前章　33</small>ポート転送とDNAT</a><a href="35-service.html"><small>次章　35</small>procdで自作サービスを管理する</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">1件の通信に絞る</a></li><li><a href="#s2">有効にしたときだけLAN側でSYNが見えた</a></li><li><a href="#s3">送信元の制限だけを確かめる</a></li><li><a href="#s4">観測結果に応じて調べる場所</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

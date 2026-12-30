@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>LuCIの項目名から、UCIの設定ファイルと確認コマンドを引く｜OpenWrtマニュアル</title><meta name="description" content="「インターフェース」は画面によって指す対象が異なる。たとえば wan という論理インターフェースが upl1 を使い、wan ゾーンに所属する構成では、回線の起動を調べる名前と、パケットを数える名前を使い分ける。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/32-reference.html"><meta property="og:title" content="LuCIの項目名から、UCIの設定ファイルと確認コマンドを引く｜OpenWrtマニュアル"><meta property="og:description" content="「インターフェース」は画面によって指す対象が異なる。たとえば wan という論理インターフェースが upl1 を使い、wan ゾーンに所属する構成では、回線の起動を調べる名前と、パケットを数える名前を使い分ける。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/32-reference.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">32　/　42</p><h1>LuCIの項目名から、UCIの設定ファイルと確認コマンドを引く</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">LuCIで開いている画面から探す</a></li><li><a href="#s2">何を調べたいかで選ぶ</a></li><li><a href="#s3">混同しやすい名前</a></li><li><a href="#s4">表示が食い違うときの参照先</a></li><li><a href="#s5">ポート番号をルールに書く前に</a></li></ol></details><div class="copy"><p>「インターフェース」は画面によって指す対象が異なる。たとえば <code>wan</code> という論理インターフェースが <code>upl1</code> を使い、<code>wan</code> ゾーンに所属する構成では、回線の起動を調べる名前と、パケットを数える名前を使い分ける。</p>
+<h2 id="s1">LuCIで開いている画面から探す<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>画面やタブ</th>
+<th>設定する項目</th>
+<th>該当する手順</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>インターフェース</td>
+<td>アドレスと接続方式</td>
+<td><a href="04-wan.html">回線の設定</a>・<a href="05-lan.html">LANの変更</a>・<a href="11-ipv6.html">IPv6</a></td>
+</tr>
+<tr>
+<td>デバイス</td>
+<td>LANポートの所属</td>
+<td><a href="14-bridge.html">ブリッジ</a>・<a href="15-vlan.html">VLAN</a></td>
+</tr>
+<tr>
+<td>ワイヤレス</td>
+<td>SSIDごとの接続先</td>
+<td><a href="07-wifi.html">暗号化とネットワーク</a>・<a href="08-roam.html">AP増設</a></td>
+</tr>
+<tr>
+<td>DHCPサーバー、DHCP</td>
+<td>配布範囲、固定割り当て</td>
+<td><a href="09-dhcp.html">DHCP予約</a></td>
+</tr>
+<tr>
+<td>DNS</td>
+<td>ローカルドメインとホスト名</td>
+<td><a href="10-dns.html">名前解決</a></td>
+</tr>
+<tr>
+<td>ファイアウォール</td>
+<td>ゾーン、転送、宛先ポート</td>
+<td><a href="16-firewall.html">上流LANの遮断</a>・<a href="18-printer.html">印刷のみ許可</a>・<a href="33-port.html">ポート転送</a></td>
+</tr>
+<tr>
+<td>システム</td>
+<td>時刻、ログ、起動時の挙動</td>
+<td><a href="03-system.html">時刻</a>・<a href="30-logs.html">ログと起動状態</a></td>
+</tr>
+<tr>
+<td>管理</td>
+<td>SSHの認証</td>
+<td><a href="41-ssh.html">Macで鍵を作成して登録</a></td>
+</tr>
+<tr>
+<td>ソフトウェア</td>
+<td>追加したパッケージ</td>
+<td><a href="25-packages.html">apkとLuCI</a>・<a href="39-storage.html">空き容量</a></td>
+</tr>
+<tr>
+<td>バックアップ/フラッシュ</td>
+<td>設定ファイルとイメージ</td>
+<td><a href="26-backup.html">保存対象</a>・<a href="27-upgrade.html">更新</a></td>
+</tr>
+</tbody></table>
+</div><h2 id="s2">何を調べたいかで選ぶ<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>対象</th>
+<th>どこにあるか</th>
+<th>SSHで読む例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>システムのホスト名</td>
+<td><code>/etc/config/system</code></td>
+<td><code>uci get &#39;system.@system[0].hostname&#39;</code></td>
+</tr>
+<tr>
+<td>LANの接続方式</td>
+<td><code>/etc/config/network</code></td>
+<td><code>uci get network.lan.proto</code></td>
+</tr>
+<tr>
+<td>LANのL2デバイス</td>
+<td><code>/etc/config/network</code></td>
+<td><code>uci get network.lan.device</code></td>
+</tr>
+<tr>
+<td>WANの稼働状態</td>
+<td>netifd</td>
+<td><code>ifstatus wan | jsonfilter -e &#39;@.up&#39;</code></td>
+</tr>
+<tr>
+<td>送信時のL3デバイス</td>
+<td>netifd</td>
+<td><code>ifstatus wan | jsonfilter -e &#39;@.l3_device&#39;</code></td>
+</tr>
+<tr>
+<td>Wi-Fiの接続先</td>
+<td><code>/etc/config/wireless</code></td>
+<td><code>uci get &#39;wireless.@wifi-iface[0].network&#39;</code></td>
+</tr>
+<tr>
+<td>DHCPの開始位置</td>
+<td><code>/etc/config/dhcp</code></td>
+<td><code>uci get dhcp.lan.start</code></td>
+</tr>
+<tr>
+<td>DNSのローカルドメイン</td>
+<td><code>/etc/config/dhcp</code></td>
+<td><code>uci get &#39;dhcp.@dnsmasq[0].domain&#39;</code></td>
+</tr>
+<tr>
+<td>ファイアウォールの構文</td>
+<td><code>/etc/config/firewall</code></td>
+<td><code>fw4 check</code></td>
+</tr>
+<tr>
+<td>起動時のサービス</td>
+<td><code>/etc/init.d/</code></td>
+<td><code>/etc/init.d/dnsmasq enabled</code></td>
+</tr>
+<tr>
+<td>手動で追加した保存対象</td>
+<td><code>/etc/sysupgrade.conf</code></td>
+<td><code>sysupgrade -l</code></td>
+</tr>
+<tr>
+<td>パッケージ</td>
+<td>apk</td>
+<td><code>apk info -e dnsmasq</code></td>
+</tr>
+</tbody></table>
+</div><p><code>@wifi-iface[0]</code> は先頭のWi-Fi設定を指す。目的のSSIDが先頭とは限らない。設定項目が存在しない場合は既定値や自動生成も確認する。ファイル全体やログには機密情報が混在するので、問い合わせる項目を限定する。</p>
+<h2 id="s3">混同しやすい名前<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>用語</th>
+<th>このマニュアルでの意味</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LuCI</td>
+<td>ブラウザーからOpenWrtを設定する管理画面</td>
+</tr>
+<tr>
+<td>UCI</td>
+<td>設定をパッケージ、セクション、オプション単位で扱う仕組み</td>
+</tr>
+<tr>
+<td>ubus</td>
+<td>サービス間で状態の取得や操作に使われる仕組み</td>
+</tr>
+<tr>
+<td>netifd</td>
+<td>ネットワークの設定を反映し、デバイスや接続の状態を管理するプロセス</td>
+</tr>
+<tr>
+<td>dnsmasq</td>
+<td>この例でDNSとDHCPv4を受け持つプロセス</td>
+</tr>
+<tr>
+<td>odhcpd</td>
+<td>この例でLANへのRA送信やDHCPv6を受け持つプロセス</td>
+</tr>
+<tr>
+<td>fw4、nftables</td>
+<td>前者が設定からルールを生成し、後者の仕組みでカーネルが処理する</td>
+</tr>
+<tr>
+<td>procd</td>
+<td>OpenWrtの起動や常駐プロセスの管理を担当する仕組み</td>
+</tr>
+<tr>
+<td>ブリッジ</td>
+<td>複数のポートを同じL2ネットワークとしてつなぐデバイス</td>
+</tr>
+<tr>
+<td>PVID</td>
+<td>ポートで受信したタグなしフレームを分類するVLAN ID</td>
+</tr>
+<tr>
+<td>ゾーン</td>
+<td>ファイアウォールで同じ方針を適用するネットワークのまとまり</td>
+</tr>
+<tr>
+<td>PD</td>
+<td>上流から下流ルーターへのIPv6プレフィックスの委任</td>
+</tr>
+<tr>
+<td>RA</td>
+<td>ルーターがLAN上の端末へプレフィックスやデフォルトルーターなどを知らせるICMPv6のメッセージ</td>
+</tr>
+</tbody></table>
+</div><h2 id="s4">表示が食い違うときの参照先<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li>機能ごとの関係を確認するなら<a href="37-architecture.html">Webページを開くまで</a>。</li>
+<li>設定済みでも動かないときは<a href="38-netifd.html">netifdの稼働状態</a>、更新時の容量不足は<a href="39-storage.html">一時領域と書き込み先</a>。</li>
+<li>小さな通信だけ通る場合は<a href="40-mtu.html">MTU</a>、端末がどこにつながったかは<a href="42-neigh.html">ARPとFDB</a>。</li>
+<li>SSH接続の警告や鍵の違いは<a href="41-ssh.html">ホスト鍵と公開鍵</a>。</li>
+</ul>
+<h2 id="s5">ポート番号をルールに書く前に<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>用途</th>
+<th>このマニュアルの宛先ポート</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DNS</td>
+<td>UDP・TCP 53</td>
+<td>ルーター自身が受けるか、別のDNSへ転送するか</td>
+</tr>
+<tr>
+<td>DHCPv4</td>
+<td>サーバーUDP 67、端末UDP 68</td>
+<td>端末の初回送信はアドレス取得前</td>
+</tr>
+<tr>
+<td>DHCPv6</td>
+<td>サーバーUDP 547、端末UDP 546</td>
+<td>デフォルトルーターの通知にはRAを使う</td>
+</tr>
+<tr>
+<td>SSH</td>
+<td>TCP 22</td>
+<td>実際の待ち受けと管理元の範囲を確認</td>
+</tr>
+<tr>
+<td>Web</td>
+<td>TCP 80、443</td>
+<td>HTTP/3で使うUDP 443は別の通信</td>
+</tr>
+<tr>
+<td>IPP</td>
+<td>TCP 631</td>
+<td>プリンターの自動検出と印刷は別</td>
+</tr>
+<tr>
+<td>SMB</td>
+<td>TCP 445</td>
+<td>LAN内またはVPN内で利用する</td>
+</tr>
+<tr>
+<td>WireGuard</td>
+<td>UDP 51820</td>
+<td>この例の指定値。外側とトンネル内の通信を分ける</td>
+</tr>
+</tbody></table>
+</div><p>表は調査に使う値を並べたものだ。許可するのは必要な送信元から必要な宛先へ向かう通信だけにする。<a href="16-firewall.html">受信と転送の設定</a>に具体例がある。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="31-diagnose.html"><small>前章　31</small>つながらないときの切り分け</a><a href="33-port.html"><small>次章　33</small>ポート転送とDNAT</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">LuCIで開いている画面から探す</a></li><li><a href="#s2">何を調べたいかで選ぶ</a></li><li><a href="#s3">混同しやすい名前</a></li><li><a href="#s4">表示が食い違うときの参照先</a></li><li><a href="#s5">ポート番号をルールに書く前に</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

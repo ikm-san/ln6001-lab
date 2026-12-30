@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>ポート転送で書き換わるのは、どの宛先か｜OpenWrtマニュアル</title><meta name="description" content="上流側からOpenWrtルーターのTCP 18080番へ接続する。その通信をLAN内のテスト用WebサーバーのTCP 8080番へ渡す。外側と内側の番号を変えておくと、パケットのどこが書き換わったかを確認しやすい。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/33-port.html"><meta property="og:title" content="ポート転送で書き換わるのは、どの宛先か｜OpenWrtマニュアル"><meta property="og:description" content="上流側からOpenWrtルーターのTCP 18080番へ接続する。その通信をLAN内のテスト用WebサーバーのTCP 8080番へ渡す。外側と内側の番号を変えておくと、パケットのどこが書き換わったかを確認しやすい。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/33-port.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">33　/　42</p><h1>ポート転送で書き換わるのは、どの宛先か</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">ルーターで受けるか、LANへ渡すか</a></li><li><a href="#s2">検証用のルールを作る</a></li><li><a href="#s3">四つの接続で判定する</a></li></ol></details><div class="copy"><p>上流側からOpenWrtルーターのTCP 18080番へ接続する。その通信をLAN内のテスト用WebサーバーのTCP 8080番へ渡す。外側と内側の番号を変えておくと、パケットのどこが書き換わったかを確認しやすい。</p>
+<p>ここではインターネットから切り離した二つのLANを使う。NASの管理画面やリモート管理を外出先で使いたい場合は、先に<a href="19-vpn.html">VPNの構成</a>を検討する。</p>
+<h2 id="s1">ルーターで受けるか、LANへ渡すか<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>接続先</th>
+<th>LuCIで選ぶもの</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>OpenWrtルーター自身で待ち受けるWireGuard</td>
+<td>［トラフィック・ルール］で宛先をデバイス（入力）にする</td>
+</tr>
+<tr>
+<td>WANで受けた通信を別のサーバーに渡す</td>
+<td>［ポート転送］で宛先のアドレスとポートを書き換える</td>
+</tr>
+<tr>
+<td>別のLANからサーバーのアドレスを直接指定できる</td>
+<td>［トラフィック・ルール］でゾーン間の転送を制限する</td>
+</tr>
+</tbody></table>
+</div><h2 id="s2">検証用のルールを作る<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>LAN内のテストサーバーは <code>192.168.1.30:8080</code> で応答し、戻り経路にはOpenWrtルーターを使う。LAN内の別の端末から先に接続を確認する。</p>
+<p>［ネットワーク］→［ファイアウォール］→［ポート転送］でルールを追加する。ここでは <code>Lab-Web</code> とした。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>指定する値</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>アドレスファミリー</td>
+<td>IPv4のみ</td>
+</tr>
+<tr>
+<td>プロトコル</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>送信元ゾーン</td>
+<td>wan</td>
+</tr>
+<tr>
+<td>外部ポート</td>
+<td>18080</td>
+</tr>
+<tr>
+<td>宛先ゾーン</td>
+<td>lan</td>
+</tr>
+<tr>
+<td>内部IPアドレス</td>
+<td>192.168.1.30</td>
+</tr>
+<tr>
+<td>内部ポート</td>
+<td>8080</td>
+</tr>
+</tbody></table>
+</div><figure><a class="zoomable" href="images/lab-portmain.png" aria-label="拡大　外部ポートと内部ポートは別々に入力する"><img loading="lazy" decoding="async" src="images/lab-portmain.png" alt="外部ポートと内部ポートは別々に入力する" width="2184" height="1943"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>外部ポートと内部ポートは別々に入力する</figcaption></figure><p>［詳細設定］の送信元IPアドレスを上流のテスト端末 <code>10.71.0.1</code> に限定する。ここを空欄にすると送信元の範囲が広がる。今回は外からの転送だけを確認するためNATループバックは無効とした。内容を確認して［保存して適用］を選ぶ。</p>
+<figure><a class="zoomable" href="images/lab-portdetail.png" aria-label="拡大　詳細設定で送信元を1台に制限し、NATループバックは使わない"><img loading="lazy" decoding="async" src="images/lab-portdetail.png" alt="詳細設定で送信元を1台に制限し、NATループバックは使わない" width="2184" height="1969"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>詳細設定で送信元を1台に制限し、NATループバックは使わない</figcaption></figure><h2 id="s3">四つの接続で判定する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>テスト端末はOpenWrtルーターのWAN側 <code>10.71.0.2</code> へ接続する。LAN側のサーバーには、転送後の <code>192.168.1.30:8080</code> が届く。これが宛先NAT（DNAT）の動作だ。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>試験した接続</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>家族用LANから内部の8080へ直接接続</td>
+<td>成功</td>
+</tr>
+<tr>
+<td>指定した上流端末から外部の18080へ</td>
+<td>成功</td>
+</tr>
+<tr>
+<td>同じ端末から18081へ</td>
+<td>失敗</td>
+</tr>
+<tr>
+<td>別の上流端末から同じwanゾーンの第2回線の18080へ</td>
+<td>失敗</td>
+</tr>
+</tbody></table>
+</div><p>4行目は送信元と回線の両方が異なる。送信元制限だけを確認する方法は、次の<a href="34-capture.html">パケットの観測</a>で扱う。</p>
+<figure><a class="zoomable" href="images/lab-portmap.png" aria-label="拡大　一覧で転送元と転送先を読み、試験後に専用ルールを無効にする"><img loading="lazy" decoding="async" src="images/lab-portmap.png" alt="一覧で転送元と転送先を読み、試験後に専用ルールを無効にする" width="2184" height="1479"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>一覧で転送元と転送先を読み、試験後に専用ルールを無効にする</figcaption></figure><p>実際の回線でWAN側に接続要求が来ない場合は、上流のHGW、接続サービスで利用できるポート、回線側でのアドレス共有条件を先に調べる。IPv6の受信はこのIPv4のDNATとは別に扱う。</p>
+<p>確認が済んだら <code>Lab-Web</code> を無効にして保存・適用し、新しい接続が失敗することを確認して削除する。上流にも設定を追加した場合はそちらも戻す。</p>
+<p><a href="https://github.com/openwrt/firewall4/blob/master/root/usr/share/firewall4/templates/redirect.uc">firewall4の宛先変換処理</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="32-reference.html"><small>前章　32</small>用語・ポート番号・コマンド早見表</a><a href="34-capture.html"><small>次章　34</small>tcpdumpでWANとLANを見比べる</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">ルーターで受けるか、LANへ渡すか</a></li><li><a href="#s2">検証用のルールを作る</a></li><li><a href="#s3">四つの接続で判定する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>MacからOpenWrtルーターにSSH公開鍵でログインする｜OpenWrtマニュアル</title><meta name="description" content="SSHで初めて接続したときに表示される「ホスト鍵」と、LuCIの［SSH キー］に登録する「公開鍵」は、確認する相手が違う。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/41-ssh.html"><meta property="og:title" content="MacからOpenWrtルーターにSSH公開鍵でログインする｜OpenWrtマニュアル"><meta property="og:description" content="SSHで初めて接続したときに表示される「ホスト鍵」と、LuCIの［SSH キー］に登録する「公開鍵」は、確認する相手が違う。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/41-ssh.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group7">OpenWrtの仕組みと運用</a></nav><p class="category">41　/　42</p><h1>MacからOpenWrtルーターにSSH公開鍵でログインする</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">先に接続先を確認する</a></li><li><a href="#s2">Macでルーター用の鍵を用意する</a></li><li><a href="#s3">LuCIで公開鍵を登録する</a></li><li><a href="#s4">新しい接続で試す</a></li></ol></details><div class="copy"><p>SSHで初めて接続したときに表示される「ホスト鍵」と、LuCIの［SSH キー］に登録する「公開鍵」は、確認する相手が違う。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>使う側</th>
+<th>確かめたいこと</th>
+<th>確認に使う鍵</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mac</td>
+<td>接続先がいつものOpenWrtルーターか</td>
+<td>ルーターのホスト鍵</td>
+</tr>
+<tr>
+<td>OpenWrtルーター</td>
+<td>登録した人がログインしようとしているか</td>
+<td>Mac側で管理している秘密鍵に対応する公開鍵</td>
+</tr>
+</tbody></table>
+</div><p>管理用LANから作業する。外部からのSSH接続やポート転送を追加する必要はない。ここでは管理アドレスを <code>192.168.1.1</code>、SSHのポートを <code>22</code> とする。</p>
+<h2 id="s1">先に接続先を確認する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>［システム］→［管理］→［SSH アクセス］で、SSHサービスが有効か、どのポートで待ち受けているかを見る。管理用LANにMacを有線でつなぎ、<a href="03-system.html">普段のSSH接続</a>を一つ残しておく。LuCIも開いたままにする。</p>
+<figure><a class="zoomable" href="images/r5-ssh.png" aria-label="拡大　LN6001のSSHアクセス。インターフェース、ポート、パスワード認証を別々に確認する"><img loading="lazy" decoding="async" src="images/r5-ssh.png" alt="LN6001のSSHアクセス。インターフェース、ポート、パスワード認証を別々に確認する" width="2496" height="1571"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>LN6001のSSHアクセス。インターフェース、ポート、パスワード認証を別々に確認する</figcaption></figure><p>初回接続では、信頼できる管理経路で確認したホスト鍵の指紋と照合する。別の機器を同じアドレスにつないだ場合や、ファームウェアの初回導入後に、前回と違う鍵が表示されることがある。警告が出たら、対象の機器と鍵が変わった理由を確認する。警告を消すために登録済みのホスト鍵を一括削除しない。</p>
+<h2 id="s2">Macでルーター用の鍵を用意する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>既存の管理用の鍵を使う場合は、次の作成作業を省ける。新しく作る場合は、Macのターミナルでファイル名が空いていることを確認する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">key=&quot;$HOME/.ssh/ln6001_admin&quot;
+if [ -e &quot;$key&quot; ] || [ -e &quot;$key.pub&quot; ]; then
+    echo &#39;同じ名前のファイルがあるので作成を中止しました&#39;
+else
+    mkdir -p &quot;$HOME/.ssh&quot; &amp;&amp;
+    ssh-keygen -t ed25519 -f &quot;$key&quot; -C &#39;macbook-router&#39;
+fi
+</code></pre>
+</div><p>秘密鍵を保護するパスフレーズを設定する。<code>ln6001_admin</code> が秘密鍵、<code>ln6001_admin.pub</code> が公開鍵だ。LuCIへ渡すのは、名前の末尾に <code>.pub</code> が付いたファイルの内容だけ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ssh-keygen -lf &quot;$HOME/.ssh/ln6001_admin.pub&quot;
+pbcopy &lt; &quot;$HOME/.ssh/ln6001_admin.pub&quot;
+</code></pre>
+</div><p>1行目はMac側の公開鍵の指紋を表示する。最初に接続するときのルーターのホスト鍵の指紋とは一致しない。2行目で公開鍵をクリップボードにコピーする。</p>
+<h2 id="s3">LuCIで公開鍵を登録する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>［システム］→［管理］→［SSH キー］を選ぶ。入力欄に貼り付けて［公開鍵を追加］を押す。登録した鍵の種類とコメント、公開鍵の表示を確認する。LuCIでは公開鍵のデータが長いと途中が省略される。この表示は <code>ssh-keygen -lf</code> が出す指紋とは形式が違う。ほかの管理者の鍵はそのまま残す。</p>
+<figure><a class="zoomable" href="images/r5-ssh-key.png" aria-label="拡大　［SSH キー］の画面。Macでコピーした公開鍵を下の欄に貼り付ける"><img loading="lazy" decoding="async" src="images/r5-ssh-key.png" alt="［SSH キー］の画面。Macでコピーした公開鍵を下の欄に貼り付ける" width="2496" height="589"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［SSH キー］の画面。Macでコピーした公開鍵を下の欄に貼り付ける</figcaption></figure><h2 id="s4">新しい接続で試す<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>別のターミナルを開く。管理用LANから直結している例なので、接続先の別名や踏み台など、MacのSSH設定にある指定は使わない。ホスト鍵の確認は通常どおり行う。実際の管理アドレスとポートに合わせて実行する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">key=&quot;$HOME/.ssh/ln6001_admin&quot;
+if [ -f &quot;$key&quot; ] &amp;&amp; [ -f &quot;$key.pub&quot; ]; then
+    ssh-keygen -lf &quot;$key.pub&quot;
+    ssh -v -F /dev/null -o IdentityAgent=none \
+        -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+        -i &quot;$key&quot; -p 22 root@192.168.1.1 &#39;id -u&#39;
+else
+    echo &#39;指定した鍵ファイルを確認してください&#39; &gt;&amp;2
+fi
+</code></pre>
+</div><p><code>-F /dev/null</code> で設定ファイルに登録した別の鍵が追加されるのを防ぎ、<code>IdentityAgent=none</code> でSSHエージェントを使わずに試す。秘密鍵を開くためにMac側のパスフレーズを尋ねられることがある。</p>
+<p><code>Server accepts key</code> に出た指紋が直前の <code>ssh-keygen -lf</code> の表示と一致し、公開鍵認証が成功したことを確認する。最後の <code>0</code> はリモートで実行した <code>id -u</code> の結果で、接続ユーザーがrootであることを示す。使用した鍵を特定するにはこの数字だけでは足りない。<code>-v</code> の出力には端末の情報やアドレスが含まれるので、そのまま共有しない。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>確認する場所</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>接続がタイムアウトする</td>
+<td>管理アドレス、接続中のLAN、ファイアウォールの受信設定</td>
+</tr>
+<tr>
+<td>Connection refused</td>
+<td>Dropbearが起動しているか、指定したポートで待ち受けているか</td>
+</tr>
+<tr>
+<td>Permission denied (publickey)</td>
+<td>Macで指定した鍵とLuCIに登録した公開鍵の組み合わせ、接続ユーザー</td>
+</tr>
+<tr>
+<td>ホスト鍵の変更警告</td>
+<td>接続先の機器、初回導入などで鍵が変わった経緯</td>
+</tr>
+</tbody></table>
+</div><p>パスワード認証の設定はこの手順では変更していない。使わなくなったMacの鍵を削除する場合も、残す鍵で別の接続が成功してから該当する公開鍵だけを削除する。</p>
+<p><a href="https://github.com/openwrt/luci/blob/openwrt-25.12/modules/luci-mod-system/htdocs/luci-static/resources/view/system/sshkeys.js">LuCIの公開鍵の表示処理</a>　<a href="https://man.openbsd.org/ssh-keygen">OpenSSHのssh-keygen</a>　<a href="https://man.openbsd.org/ssh_config">SSHクライアントの接続オプション</a>　<a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/network/services/dropbear/files/dropbear.init">OpenWrtのDropbear起動設定</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="40-mtu.html"><small>前章　40</small>大きな転送だけ止まるときのMTU</a><a href="42-neigh.html"><small>次章　42</small>ARPとFDBから接続ポートを調べる</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">先に接続先を確認する</a></li><li><a href="#s2">Macでルーター用の鍵を用意する</a></li><li><a href="#s3">LuCIで公開鍵を登録する</a></li><li><a href="#s4">新しい接続で試す</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

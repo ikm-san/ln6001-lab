@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>瞬断の前後に、どのサービスが何を記録したか調べる｜OpenWrtマニュアル</title><meta name="description" content="「朝はつながらず、再起動したら直った」。再起動後には原因を追う手掛かりが消えていることがある。もう一度起きたら、まず時計と稼働時間を確認し、通信できなかった端末と時刻を控える。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/30-logs.html"><meta property="og:title" content="瞬断の前後に、どのサービスが何を記録したか調べる｜OpenWrtマニュアル"><meta property="og:description" content="「朝はつながらず、再起動したら直った」。再起動後には原因を追う手掛かりが消えていることがある。もう一度起きたら、まず時計と稼働時間を確認し、通信できなかった端末と時刻を控える。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/30-logs.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">30　/　42</p><h1>瞬断の前後に、どのサービスが何を記録したか調べる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">時刻と稼働時間を合わせる</a></li><li><a href="#s2">システムログを絞る</a></li><li><a href="#s3">操作の前に目印を残す</a></li><li><a href="#s4">起動中と、自動起動は分けて確認する</a></li></ol></details><div class="copy"><p>「朝はつながらず、再起動したら直った」。再起動後には原因を追う手掛かりが消えていることがある。もう一度起きたら、まず時計と稼働時間を確認し、通信できなかった端末と時刻を控える。</p>
+<h2 id="s1">時刻と稼働時間を合わせる<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">date &#39;+%Y-%m-%d %H:%M:%S %Z&#39;
+uptime
+</code></pre>
+</div><p>［状態］の概要画面で稼働時間が数分なら、ルーターそのものが再起動した可能性がある。数十日間動き続けているなら、WANの再接続やサービスの再起動と区別できる。起動直後に時刻同期が入ると、同じ障害の前後で時計が飛ぶことがある。<a href="03-system.html">時刻同期の設定</a>も確認する。</p>
+<h2 id="s2">システムログを絞る<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>LuCIの［状態］→［システムログ］を開く。SSHなら、以下をそれぞれ実行する。ログには契約回線や機器を識別できる情報が含まれる。見るのは管理用の端末に限り、出力をそのまま記事やチャットに貼らない。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">logread -e netifd | tail -n 20
+logread -e odhcpd | tail -n 20
+logread -e dnsmasq | tail -n 20
+</code></pre>
+</div><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>記録元</th>
+<th>手掛かり</th>
+<th>次に見る場所</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>netifd</td>
+<td>インターフェースの開始・停止、再接続</td>
+<td>WANとLANのどちらが先か、物理リンク</td>
+</tr>
+<tr>
+<td>odhcpd</td>
+<td>RAとDHCPv6の状態</td>
+<td>上流からの委任、LANへの広告</td>
+</tr>
+<tr>
+<td>dnsmasq</td>
+<td>DHCPリースとDNS処理</td>
+<td>端末の取得情報、問い合わせ先</td>
+</tr>
+<tr>
+<td>カーネル</td>
+<td>リンク状態、メモリー不足など</td>
+<td>カーネルログと発生時刻</td>
+</tr>
+</tbody></table>
+</div><p>Wi-Fiが切れた時刻にWANの再接続があっても、同じ時刻に有線LANからルーターに到達できていたかで次に調べる場所が変わる。端末1台だけに起きた場合は、その端末の接続先SSIDとDHCPリースも確認する。</p>
+<h2 id="s3">操作の前に目印を残す<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>ログのどこからが今回の試験か分かりにくいときは、自分で決めた短い文字列を書き込む。次の2行で、記録したメッセージを読み返せることを確認した。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">logger -t manual-check &#39;reader-one&#39;
+logread -e manual-check | tail -n 1
+</code></pre>
+</div><p>別のSSH画面で <code>logread -f</code> を開いておき、テスト端末を1回だけ再接続する。直後に表示された数行を確認し、Control＋Cで追跡を止める。</p>
+<h2 id="s4">起動中と、自動起動は分けて確認する<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>［システム］→［スタートアップ］で対象を探す。次はdnsmasqの例。1行目は現在の動作、2行目は次回起動時の設定だ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">/etc/init.d/dnsmasq status
+/etc/init.d/dnsmasq enabled &amp;&amp; echo enabled || echo disabled
+</code></pre>
+</div><figure><a class="zoomable" href="images/r5-startup.png" aria-label="拡大　LN6001のスタートアップ。自動起動の設定と、今すぐサービスを操作するボタンが別にある"><img loading="lazy" decoding="async" src="images/r5-startup.png" alt="LN6001のスタートアップ。自動起動の設定と、今すぐサービスを操作するボタンが別にある" width="2496" height="1415"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>LN6001のスタートアップ。自動起動の設定と、今すぐサービスを操作するボタンが別にある</figcaption></figure><p>障害が起きるまで時間がかかる場合は、［システム］→［システム］のログ設定でメモリー上のログ容量や、管理用LAN内のログ受信先を検討する。転送先の保存期間とアクセス権も決めておく。</p>
+<figure><a class="zoomable" href="images/lab-logs.png" aria-label="拡大　ログの設定画面。バッファー、送信先、転送方式を設定できる"><img loading="lazy" decoding="async" src="images/lab-logs.png" alt="ログの設定画面。バッファー、送信先、転送方式を設定できる" width="2184" height="1390"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>ログの設定画面。バッファー、送信先、転送方式を設定できる</figcaption></figure><p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/base-files/files/etc/rc.common">OpenWrtのサービス起動処理</a> ・ <a href="31-diagnose.html">症状から次の確認先を選ぶ</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="29-build.html"><small>前章　29</small>ソースコードからビルドする</a><a href="31-diagnose.html"><small>次章　31</small>つながらないときの切り分け</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">時刻と稼働時間を合わせる</a></li><li><a href="#s2">システムログを絞る</a></li><li><a href="#s3">操作の前に目印を残す</a></li><li><a href="#s4">起動中と、自動起動は分けて確認する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

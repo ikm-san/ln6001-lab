@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtの通信試験を再現する｜OpenWrtマニュアル</title><meta name="description" content="同じLANに置いた端末や、ルーター自身から出す通信だけで試すと、VLANやファイアウォールの問題を見落とすことがある。ここではパケットを送る端末と受け取る端末を分け、初期状態、変更後、元に戻した後で比較する。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/lab/"><meta property="og:title" content="OpenWrtの通信試験を再現する｜OpenWrtマニュアル"><meta property="og:description" content="同じLANに置いた端末や、ルーター自身から出す通信だけで試すと、VLANやファイアウォールの問題を見落とすことがある。ここではパケットを送る端末と受け取る端末を分け、初期状態、変更後、元に戻した後で比較する。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/lab/"><link rel="stylesheet" href="../manual.css"><script defer src="../reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="../index.html#contents">目次</a><a href="../32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="../index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="../index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html">通信試験</a></nav><p class="category">検証環境</p><h1>OpenWrtの通信試験を再現する</h1></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">状態確認と三つの通信試験</a></li><li><a href="#s2">パスMTUを変えたときの観測</a></li><li><a href="#s3">端末とスイッチに残る記録</a></li><li><a href="#s4">ルーターをまたぐ試験の構成</a></li><li><a href="#s5">測る場所と、失敗させる条件</a></li></ol></details><div class="copy"><p>同じLANに置いた端末や、ルーター自身から出す通信だけで試すと、VLANやファイアウォールの問題を見落とすことがある。ここではパケットを送る端末と受け取る端末を分け、初期状態、変更後、元に戻した後で比較する。</p>
+<h2 id="s1">状態確認と三つの通信試験<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>ファイル</th>
+<th>実行場所</th>
+<th>すること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="status.html">status.sh</a></td>
+<td>OpenWrtルーターのSSH</td>
+<td>LAN、WAN、メインテーブルのIPv4・IPv6のデフォルト経路数、サービスの状態を読む。外部へ通信しない</td>
+</tr>
+<tr>
+<td><a href="vlan.html">vlan.sh</a></td>
+<td>使い捨てのLinuxまたはOpenWrtの検証機</td>
+<td>独立した名前空間を三つ作り、VLANの9条件を検証して削除する</td>
+</tr>
+<tr>
+<td><a href="pmtu.html">pmtu.sh</a></td>
+<td>使い捨ての検証機</td>
+<td>MTUを超えたとき、1回目と2回目の観測点を比較する</td>
+</tr>
+<tr>
+<td><a href="neigh.html">neigh.sh</a></td>
+<td>使い捨ての検証機</td>
+<td>端末のARPとブリッジのFDBを別々に調べる</td>
+</tr>
+</tbody></table>
+</div><p><code>status.sh</code> の使い方と出力の読み方は<a href="../36-status.html">状態確認</a>を参照。<code>vlan.sh</code> はネットワーク名前空間を作成できるroot権限、<code>ip-full</code>、<code>bridge</code>、<code>ping</code>、veth、802.1Qが必要だ。管理中のルーターに導入する手順ではない。内容を確認し、検証機にファイルを保存してから次のように実行する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">sh vlan.sh
+</code></pre>
+</div><p>左端はタグなしで接続する <code>192.168.20.5</code>、右端は <code>t2.20</code> でVLAN 20を受ける <code>192.168.20.1</code>。途中のブリッジにはIPv4アドレスを割り当てない。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>変更した項目</th>
+<th align="right">受信する応答数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>両端ともVLAN 20</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>タグ付き側をVLAN 20から削除</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>所属を復元</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>タグなし側をPVID 10のVLAN 10へ変更</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>VLAN 20へ復元</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>タグなし側からPVIDだけ削除</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>PVIDを復元</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>タグなし側で送信時にタグを残す</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>タグなしに復元</td>
+<td align="right">2</td>
+</tr>
+</tbody></table>
+</div><p>各条件で近隣キャッシュを消してから2回pingを送る。実測が期待値と異なると途中で停止する。正常終了、試験失敗、通常の割り込みで今回作成した名前空間だけを削除する。物理ポートは使わない。</p>
+<h2 id="s2">パスMTUを変えたときの観測<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p><a href="pmtu.html">pmtu.sh</a> は送信元、中継ルーター、宛先を専用のネットワーク名前空間に作る。<code>ip-full</code>、veth、<code>sysctl</code>、iputilsの <code>/usr/bin/ping</code> が必要だ。パケット数も検査する場合は <code>tcpdump</code> を用意する。以降のスクリプトもVLANの例と同じく、破棄できる検証機で、保存した内容を確認してからroot権限で実行する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">sh pmtu.sh
+TRACE=1 sh pmtu.sh
+</code></pre>
+</div><p>中継ルーターの出力だけMTUを1,500から1,400に変更する。最初の1,401バイトは中継側で拒否される。2回目は送信元の経路に学習したMTUが残り、中継の入口での観測が0件になる。6回の要求の観測件数は順に <code>1 1 1 0 1 1</code>。観測ありの場合、<code>src</code> と <code>left</code> は送信側と中継入力で数えたEcho Request、<code>notify</code> は送信側で受けたICMP Type 3 Code 4の件数だ。捕捉の開始・終了に失敗するか、カーネルによる破棄があればその回を失敗とする。エラー文の判定はiputils 20250605の英語表記に合わせてある。詳細は<a href="../40-mtu.html">MTUの確認方法</a>を参照。</p>
+<h2 id="s3">端末とスイッチに残る記録<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p><a href="neigh.html">neigh.sh</a> は <code>ip-full</code>、<code>ip-bridge</code>、veth、<code>ping</code>、<code>awk</code> を利用する。端末のARPに残る宛先と、スイッチが学習するMACアドレスを別々に削除する。機器の実際のアドレスは表示しない。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">sh neigh.sh
+</code></pre>
+</div><p><code>arp/fdb</code> の件数は <code>1/1 → 0/1 → 1/1 → 1/0 → 1/1</code> の順。どちらの表も次の通信で記録を学習し直す。<a href="../42-neigh.html">LANポートの確認方法</a>で、この二つをどう使い分けるかを説明する。</p>
+<h2 id="s4">ルーターをまたぐ試験の構成<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>次に示すのは別の仮想ネットワークだ。ここからは用途ごとに接続先のサービスとルールを変更した。表の値は検証用の例で、インターネットへ出る経路はない。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>役割</th>
+<th>アドレス・接続先</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>家族用LAN</td>
+<td>br-lan、192.168.1.1/24</td>
+</tr>
+<tr>
+<td>端末A</td>
+<td>192.168.1.30。HTTP、印刷先、NASの各テストで応答する役も兼ねる</td>
+</tr>
+<tr>
+<td>端末B</td>
+<td>192.168.1.126。DHCPで取得</td>
+</tr>
+<tr>
+<td>カメラ用LAN</td>
+<td>br-iot、192.168.40.1/24。端末は192.168.40.51</td>
+</tr>
+<tr>
+<td>上流1</td>
+<td>upl1、10.71.0.2/24。次ホップは10.71.0.1</td>
+</tr>
+<tr>
+<td>上流2</td>
+<td>upl2、10.72.0.2/24。次ホップは10.72.0.1</td>
+</tr>
+<tr>
+<td>外部役</td>
+<td>二つの独立した上流で同じ10.99.0.9を用意。HTTP本文でどちらへ届いたか区別</td>
+</tr>
+</tbody></table>
+</div><p>実験に使ったOpenWrtは25.12.7、仮想機のターゲットはarmsr/armv8。パッケージを必要に応じて追加した。LN6001のコミュニティ版のスナップショットと、同じカーネルやパッケージの組み合わせを保証するものではない。</p>
+<h2 id="s5">測る場所と、失敗させる条件<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>調べたいこと</th>
+<th>比較する条件</th>
+<th>何を記録するか</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../13-uci.html">DHCP</a></td>
+<td>set、commit、reloadの間で止める</td>
+<td>UCIの値、設定ファイル、生成された範囲</td>
+</tr>
+<tr>
+<td><a href="../10-dns.html">DNS</a></td>
+<td>Option 6だけを未使用のDNSへ切り替える</td>
+<td>通知値での応答、ルーターを指定した応答</td>
+</tr>
+<tr>
+<td><a href="../11-ipv6.html">IPv6</a></td>
+<td>RAの有無とデフォルトルーターの広告を変える</td>
+<td>ULAの件数、RA由来の経路数、Router Lifetime</td>
+</tr>
+<tr>
+<td><a href="../12-route.html">経路</a></td>
+<td>対象の/24内と、隣の/24を照会</td>
+<td>同じテーブルで選ばれたデバイス</td>
+</tr>
+<tr>
+<td><a href="../16-firewall.html">転送</a></td>
+<td>上流LANを拒否し、外部役は許可</td>
+<td>両方への新規接続、ルールの順番</td>
+</tr>
+<tr>
+<td><a href="../18-printer.html">プリンター</a></td>
+<td>同じ宛先の別ポート、別宛先の同じポート</td>
+<td>例外が広がっていないか</td>
+</tr>
+<tr>
+<td><a href="../20-wireguard.html">WireGuard</a></td>
+<td>転送許可と端末側経路を別々に外す</td>
+<td>ハンドシェイクの記録、NASへの新しい接続</td>
+</tr>
+<tr>
+<td><a href="../23-mwan.html">マルチWAN</a></td>
+<td>主回線の先で応答を止め、stickyを切り替える</td>
+<td>先に使った端末、新しい端末、既存TCP</td>
+</tr>
+<tr>
+<td><a href="../24-sqm.html">SQM</a></td>
+<td>上りを固定し、下りだけ変更する</td>
+<td>4 MiBの取得時間、IFB側の送信量</td>
+</tr>
+<tr>
+<td><a href="../34-capture.html">ポート転送</a></td>
+<td>転送の有効・無効、送信元の変更</td>
+<td>外側と内側それぞれで最初のSYNを観測</td>
+</tr>
+</tbody></table>
+</div><p>Wi-Fiの試験を仮想ポートで代用した箇所では、無線の接続やローミングは確認できない。実回線の開通、機種ごとのLANポート、アプリ固有の機器検出は、該当する実環境で別途確認する。</p>
+<p><a href="../index.html">OpenWrtマニュアルに戻る</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><p><a href="../index.html">目次へ</a>　<a href="index.html">通信試験の構成</a></p></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">状態確認と三つの通信試験</a></li><li><a href="#s2">パスMTUを変えたときの観測</a></li><li><a href="#s3">端末とスイッチに残る記録</a></li><li><a href="#s4">ルーターをまたぐ試験の構成</a></li><li><a href="#s5">測る場所と、失敗させる条件</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="../index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

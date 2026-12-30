@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>LN6001のOpenWrtを自分でビルドする手順と、更新ファイルの選び方｜OpenWrtマニュアル</title><meta name="description" content="公開された機能を使いたい場合は、ビルド済みのコミュニティファームウェアを入手できます。LuCIの表示を変えたり、自作の機能を組み込んだりする場合は、ソースコードからビルドします。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/29-build.html"><meta property="og:title" content="LN6001のOpenWrtを自分でビルドする手順と、更新ファイルの選び方｜OpenWrtマニュアル"><meta property="og:description" content="公開された機能を使いたい場合は、ビルド済みのコミュニティファームウェアを入手できます。LuCIの表示を変えたり、自作の機能を組み込んだりする場合は、ソースコードからビルドします。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/29-build.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group5">更新・保守・開発</a></nav><p class="category">29　/　42</p><h1>LN6001のOpenWrtを自分でビルドする手順と、更新ファイルの選び方</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">1　Linuxの作業場所を用意する</a></li><li><a href="#s2">2　ビルド用のソースを生成する</a></li><li><a href="#s3">3　追加パッケージと構成をそろえる</a></li><li><a href="#s4">4　ビルドして生成物を確認する</a></li><li><a href="#s5">5　コミュニティ版から更新する</a></li><li><a href="#s6">エラーが出たとき</a></li></ol></details><div class="copy"><p>公開された機能を使いたい場合は、<a href="https://github.com/ikm-san/ln6001-lab">ビルド済みのコミュニティファームウェア</a>を入手できます。LuCIの表示を変えたり、自作の機能を組み込んだりする場合は、<a href="https://github.com/ikm-san/ln6001-community">ソースコード</a>からビルドします。</p>
+<p>対象はLinksys Velop WRT Pro 7（LN6001）用の最新のOpenWrtコミュニティファームウェアです。以下ではOpenWrt 25.x以降の手順を扱い、コマンドは<a href="https://github.com/ikm-san/ln6001-community/blob/261230/README.md">本家OpenWrtのSNAPSHOTをベースにした配布タグ <code>261230</code></a>を例にします。別の版を利用する場合は、そのタグのREADMEと必要なパッケージをそろえてください。</p>
+<h2 id="s1">1　Linuxの作業場所を用意する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>大文字と小文字を区別するファイルシステム上で、一般ユーザーとして作業します。WSLではWindowsのドライブをマウントした場所を避け、Linux側のホームディレクトリを使います。作業中のシェルでは <code>PATH</code> の各項目もLinux側の絶対パスに絞ります。空白を含むWindowsのパスが混ざると、イメージを生成する最後の工程で失敗することがあります。</p>
+<p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/include/prereq-build.mk">OpenWrtのビルドに必要なツール</a>に加え、Git、Python 3.11以降、curlを用意します。構成と検査に使うNode.jsや追加ツールは<a href="https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/README.md">ビルドガイド</a>で確認してください。</p>
+<h2 id="s2">2　ビルド用のソースを生成する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">git clone --depth 1 --branch 261230 https://github.com/ikm-san/ln6001-community.git
+cd ln6001-community
+./patches/prepare --check
+./patches/prepare
+cd .local/openwrt
+</code></pre>
+</div><p>最初の <code>--check</code> は配布元のファイルから一時的にツリーを生成して照合します。手を加える前に実行してください。次のコマンドで作業用のツリーを作ります。以降は <code>.local/openwrt</code> の中で作業します。あとから元の <code>patches/files</code> を編集しても、このツリーには反映されません。</p>
+<figure><a class="zoomable" href="images/build.png" aria-label="拡大　ソース取得後に生成する場所と、追加パッケージの位置"><img loading="lazy" decoding="async" src="images/build.png" alt="ソース取得後に生成する場所と、追加パッケージの位置" width="1440" height="1252"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>構成図</b>ソース取得後に生成する場所と、追加パッケージの位置</figcaption></figure><h2 id="s3">3　追加パッケージと構成をそろえる<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>Suricata IPSを含む構成なら次の順に実行します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">./community/download-apks
+./community/check-apks
+./community/configure
+python3 -B community/test-inputs.py
+node community/test-segments.js
+</code></pre>
+</div><p>開発用にSuricata IPSを省く場合は、最初の3コマンドのそれぞれに <code>--development</code> を付けます。<code>configure</code> は <code>.config</code> を作り直します。残したい編集がある場合は、先に差分を保存してください。</p>
+<h2 id="s4">4　ビルドして生成物を確認する<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">make -j4 world
+python3 -B community/verify.py
+python3 -B community/verify-images.py
+ls bin/targets/qualcommbe/ipq95xx/
+</code></pre>
+</div><p>並列数は環境に合わせて調整します。途中でエラーになった場合は、以前生成したファイルが残っていても書き込まないでください。ファイル名とハッシュの確認に加え、変更した機能ごとのテストが必要です。</p>
+<h2 id="s5">5　コミュニティ版から更新する<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>LN6001用の <code>-sysupgrade.bin</code> を選びます。自作したイメージと配布版は中身が変わるため、配布版のSHA-256を自作イメージの照合には使えません。自分のビルドが出力したチェックサムと比較してください。</p>
+<p>管理用の有線LANから設定をバックアップします。変更内容と対象のリリースノートで、設定を引き継げるか確認してください。初めて導入する場合のファイルと操作は<a href="https://ikm-san.github.io/ln6001-lab/firmware.html">導入手順</a>を参照してください。</p>
+<p>［システム］→［バックアップ/フラッシュ］の［イメージファイルをフラッシュ］からファイルを選びます。機種やイメージの検査で互換性の警告が出たら、強制せずに中止します。</p>
+<figure><a class="zoomable" href="images/r5-flash.png" aria-label="拡大　［バックアップ/フラッシュ］。上段で設定をバックアップし、下段でファームウェアを選択する"><img loading="lazy" decoding="async" src="images/r5-flash.png" alt="［バックアップ/フラッシュ］。上段で設定をバックアップし、下段でファームウェアを選択する" width="2496" height="1250"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［バックアップ/フラッシュ］。上段で設定をバックアップし、下段でファームウェアを選択する</figcaption></figure><p>コミュニティ版からコミュニティ版への更新で、設定を引き継げる組み合わせなら、設定の保持をオンにします。強制書き込みは選びません。互換性や引き継ぎの条件が分からない場合は、書き込み前に中止してください。</p>
+<p>書き込みから再起動が終わるまで、電源を切らずに待ちます。再びLuCIにログインして、ファームウェアの情報、インターネット接続、追加した機能を確認します。複数回線を使う場合は、<a href="23-mwan.html">mwan3の起動状態と設定</a>も確認してください。</p>
+<h2 id="s6">エラーが出たとき<a class="anchor" href="#s6" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>確認箇所</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Keeping existing</code></td>
+<td>生成先がすでにある。続きの作業ならそのディレクトリを使う</td>
+</tr>
+<tr>
+<td><code>OpenWrt base differs</code></td>
+<td>取得したソースに編集したファイルや追加ファイルが混ざっていないか</td>
+</tr>
+<tr>
+<td><code>Unexpected hidden input</code></td>
+<td>エラーが指すディレクトリで <code>ls -A</code> を実行し、隠しファイルを確認</td>
+</tr>
+<tr>
+<td>ビルド後に変更が反映されない</td>
+<td><code>make</code> を実行した場所、<code>configure</code> の実行順、実際に選んだイメージを確認</td>
+</tr>
+</tbody></table>
+</div><p><a href="https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/QUALIFICATION.md">配布元の検査結果と検査範囲</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="28-ai.html"><small>前章　28</small>MacのAIからカメラ用Wi-Fiを設定</a><a href="30-logs.html"><small>次章　30</small>ログと起動状態を時刻から追う</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">1　Linuxの作業場所を用意する</a></li><li><a href="#s2">2　ビルド用のソースを生成する</a></li><li><a href="#s3">3　追加パッケージと構成をそろえる</a></li><li><a href="#s4">4　ビルドして生成物を確認する</a></li><li><a href="#s5">5　コミュニティ版から更新する</a></li><li><a href="#s6">エラーが出たとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

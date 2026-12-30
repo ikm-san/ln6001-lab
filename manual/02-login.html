@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>LuCIを開く。管理アドレスがわからない場合も含めて｜OpenWrtマニュアル</title><meta name="description" content="LN6001にコミュニティファームウェアを初めて導入した直後は、WANケーブルを外したまま、MacとLANポートを1本のケーブルでつなぐ。設定中にほかのルーターからDHCPの応答を受け取らないためだ。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/02-login.html"><meta property="og:title" content="LuCIを開く。管理アドレスがわからない場合も含めて｜OpenWrtマニュアル"><meta property="og:description" content="LN6001にコミュニティファームウェアを初めて導入した直後は、WANケーブルを外したまま、MacとLANポートを1本のケーブルでつなぐ。設定中にほかのルーターからDHCPの応答を受け取らないためだ。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/02-login.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group1">機器をつなぐ</a></nav><p class="category">02　/　42</p><h1>LuCIを開く。管理アドレスがわからない場合も含めて</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">有線LANで取得したアドレスを見る</a></li><li><a href="#s2">初回だけ必要なこと</a></li><li><a href="#s3">開けないとき</a></li></ol></details><div class="copy"><p>LN6001にコミュニティファームウェアを初めて導入した直後は、WANケーブルを外したまま、MacとLANポートを1本のケーブルでつなぐ。設定中にほかのルーターからDHCPの応答を受け取らないためだ。</p>
+<h2 id="s1">有線LANで取得したアドレスを見る<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>Macの「システム設定」→「ネットワーク」で、接続中のEthernetまたはUSB接続のLANアダプタを選ぶ。</li>
+<li>「詳細」→「TCP/IP」でIPv4の設定をDHCPにする。「DHCPリースを更新」を実行する。</li>
+<li>「IPアドレス」と「ルーター」を読む。前者はMac自身、後者がこの配線で最初に開くアドレスだ。</li>
+</ol>
+<p>たとえばMacが <code>192.168.1.126</code>、ルーターが <code>192.168.1.1</code> なら、アドレスバーに <code>http://192.168.1.1/</code> と入力する。サイト検索の欄には入れない。ほかのネットワークやVPNの経路が優先されていないかも確認する。</p>
+<h2 id="s2">初回だけ必要なこと<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><figure><a class="zoomable" href="images/lab-login.png" aria-label="拡大　LuCIのログイン画面。ユーザー名はroot。パスワード欄は入力前の状態"><img loading="lazy" decoding="async" src="images/lab-login.png" alt="LuCIのログイン画面。ユーザー名はroot。パスワード欄は入力前の状態" width="2226" height="1628"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>LuCIのログイン画面。ユーザー名はroot。パスワード欄は入力前の状態</figcaption></figure><p><a href="https://github.com/ikm-san/ln6001-lab#%E6%97%A5%E6%9C%AC%E8%AA%9E">LN6001用の配布手順</a>では、初回は <code>root</code> と本体底面ラベルのパスフレーズを使う。ログインしたら［システム］→［管理］→［ルーター パスワード］で、管理用のパスワードを変更する。Wi-Fiに接続するためのパスフレーズとは分けて管理する。更新で設定を引き継いだ場合は、これまでの管理用パスワードを使う。</p>
+<p>［状態］→［概要］で機種と起動したファームウェアを確かめる。複数台を設定するときは、次に<a href="03-system.html">ホスト名と時刻</a>を設定しておくと、どの機器を操作しているか区別しやすい。</p>
+<h2 id="s3">開けないとき<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>Macで確認した状態</th>
+<th>最初に調べること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ethernetが未接続</td>
+<td>WANに挿していないか。ケーブル、LANポート、アダプタのリンク状態</td>
+</tr>
+<tr>
+<td><code>169.254</code> で始まる、または「ルーター」が空欄</td>
+<td>DHCPからIPv4アドレスを受け取れていない可能性がある。起動完了、配線とDHCPの担当機を確認</td>
+</tr>
+<tr>
+<td>別の機器の管理画面が開く</td>
+<td>ほかのLANへの経路が残っていないか。上流機器を外した状態で有線のリースを更新</td>
+</tr>
+<tr>
+<td>以前APに変更した</td>
+<td>APの管理アドレスを使う。デフォルトゲートウェイを開くと上流のルーターになる</td>
+</tr>
+</tbody></table>
+</div><p>APの管理アドレスを <code>192.168.1.2/24</code> に設定したことがわかっている場合は、上流から隔離したAPにMacを直結し、Macの有線を一時的に <code>192.168.1.10</code>、サブネットマスク <code>255.255.255.0</code> にする。この接続ではゲートウェイは不要だ。管理画面を確認したらMac側をDHCPに戻す。これは設定済みのアドレスがわかる場合の手順で、初期アドレスを推測して何度も書き込む必要はない。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="01-mode.html"><small>前章　01</small>ONU、HGWとルーターの役割</a><a href="03-system.html"><small>次章　03</small>日本語表示・時刻とSSH鍵</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">有線LANで取得したアドレスを見る</a></li><li><a href="#s2">初回だけ必要なこと</a></li><li><a href="#s3">開けないとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

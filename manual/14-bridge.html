@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>SSIDを増やす前に、ブリッジとインターフェースを決める｜OpenWrtマニュアル</title><meta name="description" content="同じOpenWrtルーターに Home と Camera というSSIDを作った。どちらにも lan を選ぶと、Wi-Fiの名前やパスワードが違っても、多くの構成で端末は同じLANに入る。カメラから家族用のNASへ接続させたくないときは、SSIDの接続先から分ける。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/14-bridge.html"><meta property="og:title" content="SSIDを増やす前に、ブリッジとインターフェースを決める｜OpenWrtマニュアル"><meta property="og:description" content="同じOpenWrtルーターに Home と Camera というSSIDを作った。どちらにも lan を選ぶと、Wi-Fiの名前やパスワードが違っても、多くの構成で端末は同じLANに入る。カメラから家族用のNASへ接続させたくないときは、SSIDの接続先から分ける。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/14-bridge.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group3">LANの分離と通信制御</a></nav><p class="category">14　/　42</p><h1>SSIDを増やす前に、ブリッジとインターフェースを決める</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">LuCIの四つの名前を対応させる</a></li><li><a href="#s2">先に、有線の管理経路を確保する</a></li><li><a href="#s3">最後にWi-Fiを接続する</a></li></ol></details><div class="copy"><p>同じOpenWrtルーターに <code>Home</code> と <code>Camera</code> というSSIDを作った。どちらにも <code>lan</code> を選ぶと、Wi-Fiの名前やパスワードが違っても、多くの構成で端末は同じLANに入る。カメラから家族用のNASへ接続させたくないときは、SSIDの接続先から分ける。</p>
+<figure><a class="zoomable" href="images/lan.png" aria-label="拡大　家族用、来客用、IoT用の三つのブリッジと端末の対応"><img loading="lazy" decoding="async" src="images/lan.png" alt="家族用、来客用、IoT用の三つのブリッジと端末の対応" width="1440" height="1192"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>構成図</b>家族用、来客用、IoT用の三つのブリッジと端末の対応</figcaption></figure><h2 id="s1">LuCIの四つの名前を対応させる<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>家族用</th>
+<th>カメラ用</th>
+<th>決まること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SSID</td>
+<td>Home</td>
+<td>Camera</td>
+<td>端末が選ぶWi-Fi</td>
+</tr>
+<tr>
+<td>ネットワーク</td>
+<td>lan</td>
+<td>iot</td>
+<td>SSIDの接続先となる論理インターフェース</td>
+</tr>
+<tr>
+<td>デバイス</td>
+<td>br-lan</td>
+<td>br-iot</td>
+<td>同じLANとしてフレームを渡す範囲</td>
+</tr>
+<tr>
+<td>ファイアウォールゾーン</td>
+<td>lan</td>
+<td>iot</td>
+<td>ルーター宛て、別のネットワーク宛ての通信の扱い</td>
+</tr>
+</tbody></table>
+</div><p>同じブリッジ上の端末同士は、ルーターのIP転送を通らずに通信できる。<code>lan</code> から <code>lan</code> への転送設定だけで、同一LAN内の端末を分けることはできない。</p>
+<p>LN6001の［Wi-Fi セグメント］に任せる場合は<a href="17-segments.html">ゲスト用・IoT用の設定</a>へ進む。以下はアドレスや転送先を自分で指定する例だ。二つの方法を同じネットワークに重ねない。</p>
+<h2 id="s2">先に、有線の管理経路を確保する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p><code>br-lan</code> に接続したMacから設定する。既存のLANとWAN、VPNで <code>192.168.40.0/24</code> を使っていないことを確認し、<a href="26-backup.html">バックアップ</a>を取る。カメラ用のSSIDは、ファイアウォールを設定するまで無効にしておく。</p>
+<ol>
+<li>［ネットワーク］→［インターフェース］→［デバイス］でブリッジを追加する。名前は <code>br-iot</code>。本体のWi-Fiだけを接続するなら、既存のLANポートは選ばない。ポートが空でも起動する設定を利用する。</li>
+<li>［インターフェース］で <code>iot</code> を追加する。プロトコルは固定アドレス、デバイスは <code>br-iot</code>。IPv4アドレスを <code>192.168.40.1/24</code> にする。ここに上流のゲートウェイは入力しない。</li>
+<li>［DHCPサーバー］を設定し、開始位置 <code>100</code>、配布数 <code>50</code> とする。この例では末尾100〜149を配る。IPv4に限って試すのでIPv6のプレフィックスは割り当てず、RA、DHCPv6、NDPプロキシは無効にしておく。</li>
+<li>［ファイヤウォール設定］から新しいゾーン <code>iot</code> に割り当てる。既存の <code>lan</code> ゾーンは選ばない。<a href="16-firewall.html">受信と転送の設定</a>を済ませてから保存して適用する。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-iot.png" aria-label="拡大　検証用のiot。デバイスはbr-iot、IPv4アドレスは192.168.40.1/24。検証では有線の仮想ポートを接続した"><img loading="lazy" decoding="async" src="images/lab-iot.png" alt="検証用のiot。デバイスはbr-iot、IPv4アドレスは192.168.40.1/24。検証では有線の仮想ポートを接続した" width="2184" height="1680"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>検証用のiot。デバイスはbr-iot、IPv4アドレスは192.168.40.1/24。検証では有線の仮想ポートを接続した</figcaption></figure><h2 id="s3">最後にWi-Fiを接続する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［ワイヤレス］でアクセスポイントを追加し、SSIDを <code>Camera</code> とする。［ネットワーク］で <code>iot</code> だけを選択する。暗号化と専用のパスワードを設定し、保存して有効にする。画面名が異なる場合は<a href="07-wifi.html">SSIDの設定画面</a>を参照。</p>
+<figure><a class="zoomable" href="images/lab-camera.png" aria-label="拡大　カメラ用SSIDの入力例。ESSIDはCamera、ネットワークはiot。家族用のlanは選ばない"><img loading="lazy" decoding="async" src="images/lab-camera.png" alt="カメラ用SSIDの入力例。ESSIDはCamera、ネットワークはiot。家族用のlanは選ばない" width="2184" height="2333"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>カメラ用SSIDの入力例。ESSIDはCamera、ネットワークはiot。家族用のlanは選ばない</figcaption></figure><p>第16章の上流LAN宛ての拒否まで設定してから、カメラの代わりにテスト端末を接続する。アドレスが <code>192.168.40.100〜149</code>、ゲートウェイが <code>192.168.40.1</code> になったかを見る。家族用のアドレスを受け取った場合は、SSIDに関連付けたネットワークとブリッジの所属ポートを確認する。アドレスの違いだけで分離できたとは判定せず、<a href="16-firewall.html">到達できる宛先と遮断した宛先</a>を両方試す。</p>
+<p>元に戻すときは <code>Camera</code> を無効にし、専用ルール、転送、ゾーン、DHCP設定、<code>iot</code>、<code>br-iot</code> の順に今回追加したものだけを外す。他のSSIDが同じネットワークを参照していないか確認してから削除する。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="13-uci.html"><small>前章　13</small>UCIの保存・適用・取り消し</a><a href="15-vlan.html"><small>次章　15</small>VLANを別のAPへ延ばす</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">LuCIの四つの名前を対応させる</a></li><li><a href="#s2">先に、有線の管理経路を確保する</a></li><li><a href="#s3">最後にWi-Fiを接続する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

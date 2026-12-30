@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>アップロード中に通話が途切れるときは、SQMで待ち時間を測る｜OpenWrtマニュアル</title><meta name="description" content="Macから大きなファイルを送っている間だけ音声が途切れる。まず有線LANに接続し、何も転送していないときと、上り回線を使い切っているときの遅延を比べる。混雑していないときの下り速度だけを測っても、この差は見えない。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/24-sqm.html"><meta property="og:title" content="アップロード中に通話が途切れるときは、SQMで待ち時間を測る｜OpenWrtマニュアル"><meta property="og:description" content="Macから大きなファイルを送っている間だけ音声が途切れる。まず有線LANに接続し、何も転送していないときと、上り回線を使い切っているときの遅延を比べる。混雑していないときの下り速度だけを測っても、この差は見えない。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/24-sqm.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group4">VPNと回線の運用</a></nav><p class="category">24　/　42</p><h1>アップロード中に通話が途切れるときは、SQMで待ち時間を測る</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">ルーターまでと、その先を分けて測る</a></li><li><a href="#s2">制御するデバイスを選ぶ</a></li><li><a href="#s3">下りと上りの値を別々に設定する</a></li><li><a href="#s4">キューが働いているか確認する</a></li></ol></details><div class="copy"><p>Macから大きなファイルを送っている間だけ音声が途切れる。まず有線LANに接続し、何も転送していないときと、上り回線を使い切っているときの遅延を比べる。混雑していないときの下り速度だけを測っても、この差は見えない。</p>
+<h2 id="s1">ルーターまでと、その先を分けて測る<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>Macで二つのターミナルを開く。片方でLAN側のルーター、もう片方で普段から応答を返す外部の測定先に <code>ping</code> を送る。次はそれぞれ30回測る例だ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ping -c 30 192.168.1.1
+</code></pre>
+</div><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ping -c 30 www.google.com
+</code></pre>
+</div><p>無負荷、アップロード中、ダウンロード中の3条件で、平均値、最大値、損失率を控える。外部の相手がICMPに応答しない場合は、自分で管理する測定先など別の宛先を使う。</p>
+<p>有線でもルーターまでの応答が乱れるなら、CPU負荷やLANも調べる。外部宛てだけが転送中に悪化するなら、WAN側でパケットが送信待ちになっている可能性がある。</p>
+<h2 id="s2">制御するデバイスを選ぶ<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>SSHで <code>ifstatus wan | jsonfilter -e &#39;@.l3_device&#39;</code> を実行する。論理インターフェース名 <code>wan</code> と、実際にパケットが通るデバイス名は違うことがある。トンネルや複数回線の構成では、制御したい通信がどのデバイスのカウンターを増やしているかを先に調べる。</p>
+<p><code>sqm-scripts</code> と <code>luci-app-sqm</code>、CAKEを使う場合は <code>kmod-sched-cake</code> の有無を<a href="25-packages.html">パッケージ管理</a>で確認する。オフロードで一部の通信が対象のキューを通らないと比較できないため、試験時は既存の設定を記録し、フローオフロードを無効にして条件をそろえる。</p>
+<h2 id="s3">下りと上りの値を別々に設定する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］からSQMの［スマート・キュー管理］を開く。無負荷時に安定して出る実測速度を基準に、まず上り・下りともその9割程度を設定し、遅延と速度を見て調整する。入力単位は <code>kbit/s</code>。上りが100 Mbit/sなら、9割は <code>90000</code> だ。</p>
+<figure><a class="zoomable" href="images/lab-shaper.png" aria-label="拡大　仮想回線で下り10000、上り5000を指定。デバイス名upl1は検証環境のもの"><img loading="lazy" decoding="async" src="images/lab-shaper.png" alt="仮想回線で下り10000、上り5000を指定。デバイス名upl1は検証環境のもの" width="2184" height="1715"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>仮想回線で下り10000、上り5000を指定。デバイス名upl1は検証環境のもの</figcaption></figure><p>［Queue Discipline］で <code>cake</code> と <code>piece_of_cake.qos</code> を選び、対象のSQMインスタンスを有効にして保存・適用する。［Link Layer Adaptation］の値は回線のカプセル化によって異なる。</p>
+<figure><a class="zoomable" href="images/lab-qdisc.png" aria-label="拡大　Queue DisciplineとQueue setup scriptを指定する"><img loading="lazy" decoding="async" src="images/lab-qdisc.png" alt="Queue DisciplineとQueue setup scriptを指定する" width="2184" height="1391"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>Queue DisciplineとQueue setup scriptを指定する</figcaption></figure><h2 id="s4">キューが働いているか確認する<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>検証環境ではWAN側の <code>upl1</code> に上り5 Mbit/s、下りを受け持つ仮想デバイス <code>ifb4upl1</code> に10 Mbit/sのCAKEが設定された。実際のインターフェース名に置き換えて、転送前後で <code>Sent</code> が増えるかを確認する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">tc qdisc show
+tc -s qdisc show dev upl1
+tc -s qdisc show dev ifb4upl1
+</code></pre>
+</div><p>LANから外部役のHTTPサーバー上の4 MiBを取得した。上りの設定は5 Mbit/sのまま、下りのキューだけを変えると次の結果になった。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>下りの設定</th>
+<th align="right">1回目</th>
+<th align="right">2回目</th>
+<th align="right">3回目</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5 Mbit/s</td>
+<td align="right">7.02秒</td>
+<td align="right">7.03秒</td>
+<td align="right">7.02秒</td>
+</tr>
+<tr>
+<td>10 Mbit/s</td>
+<td align="right">3.52秒</td>
+<td align="right">3.52秒</td>
+<td align="right">3.51秒</td>
+</tr>
+<tr>
+<td>20 Mbit/s</td>
+<td align="right">1.77秒</td>
+<td align="right">1.76秒</td>
+<td align="right">1.77秒</td>
+</tr>
+</tbody></table>
+</div><p>設定を変えるたびに、下りを担当するIFBで送信バイト数が増えることも確認した。家庭の回線でどれだけ遅延が減るかは、最初と同じ条件で測り直す。</p>
+<p>上りだけで悪化するなら上りの設定値から調整する。改善しない場合は、対象デバイス、CPU負荷、時間帯での回線速度の変動を確認する。取り消すときはそのインスタンスを無効にし、対象のキューが外れたことを確認して、比較のために変更したオフロード設定も元に戻す。</p>
+<p><a href="https://github.com/tohojo/sqm-scripts">SQMスクリプト</a> ・ <a href="https://man7.org/linux/man-pages/man8/tc-cake.8.html">CAKEのパラメーター</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="23-mwan.html"><small>前章　23</small>mwan3で予備回線に切り替える</a><a href="25-packages.html"><small>次章　25</small>apkでパッケージを追加・削除</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">ルーターまでと、その先を分けて測る</a></li><li><a href="#s2">制御するデバイスを選ぶ</a></li><li><a href="#s3">下りと上りの値を別々に設定する</a></li><li><a href="#s4">キューが働いているか確認する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

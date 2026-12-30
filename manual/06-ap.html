@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtルーターを有線アクセスポイントにする｜OpenWrtマニュアル</title><meta name="description" content="既存ルーターがインターネット接続とDHCPを担当し、書斎に有線でWi-Fiを増設する。ここでは既存ルーターも書斎の端末も同じ 192.168.1.0/24 に置く。APの管理アドレスだけを別に確保する。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/06-ap.html"><meta property="og:title" content="OpenWrtルーターを有線アクセスポイントにする｜OpenWrtマニュアル"><meta property="og:description" content="既存ルーターがインターネット接続とDHCPを担当し、書斎に有線でWi-Fiを増設する。ここでは既存ルーターも書斎の端末も同じ 192.168.1.0/24 に置く。APの管理アドレスだけを別に確保する。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/06-ap.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group1">機器をつなぐ</a></nav><p class="category">06　/　42</p><h1>OpenWrtルーターを有線アクセスポイントにする</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">既存LANから外した状態で設定する</a></li><li><a href="#s2">LAN同士を1本だけつなぐ</a></li><li><a href="#s3">ゲストWi-Fiも増設する場合</a></li></ol></details><div class="copy"><p>既存ルーターがインターネット接続とDHCPを担当し、書斎に有線でWi-Fiを増設する。ここでは既存ルーターも書斎の端末も同じ <code>192.168.1.0/24</code> に置く。APの管理アドレスだけを別に確保する。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>設定</th>
+<th>既存ルーター</th>
+<th>増設するAP</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LANアドレス</td>
+<td><code>192.168.1.1/24</code></td>
+<td><code>192.168.1.2/24</code></td>
+</tr>
+<tr>
+<td>DHCPv4</td>
+<td>末尾120〜149を配る</td>
+<td>配布しない</td>
+</tr>
+<tr>
+<td>IPv6のRAとDHCPv6</td>
+<td>回線に合わせて提供</td>
+<td>このLANには提供しない</td>
+</tr>
+<tr>
+<td>接続するポート</td>
+<td>LAN</td>
+<td><code>br-lan</code> に参加しているLAN</td>
+</tr>
+</tbody></table>
+</div><h2 id="s1">既存LANから外した状態で設定する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>上流のDHCP予約と固定アドレスを確認し、<code>192.168.1.2</code> をAP専用に確保する。pingの応答がないだけでは未使用と断定できない。</li>
+<li>APとMacをLANケーブルで直結し、Wi-Fiをいったん切る。APの現在のアドレスを確認してログインする。既存ルーターと同じ管理アドレスなら、2台をまだつながない。</li>
+<li>［ネットワーク］→［インターフェース］→<code>lan</code>→［編集］を開く。［一般設定］で固定のIPv4アドレスを <code>192.168.1.2/24</code>、IPv4ゲートウェイを <code>192.168.1.1</code> にする。AP自身が使うDNSにも上流で実際に使えるサーバーを指定する。この例では［詳細設定］の［カスタムDNSサーバーを使用］に <code>192.168.1.1</code> を指定する。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-apip.png" aria-label="拡大　APのlan。管理アドレスは192.168.1.2/24、IPv4ゲートウェイは上流の192.168.1.1"><img loading="lazy" decoding="async" src="images/lab-apip.png" alt="APのlan。管理アドレスは192.168.1.2/24、IPv4ゲートウェイは上流の192.168.1.1" width="2184" height="1733"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>APのlan。管理アドレスは192.168.1.2/24、IPv4ゲートウェイは上流の192.168.1.1</figcaption></figure><figure><a class="zoomable" href="images/lab-apdns.png" aria-label="拡大　AP自身も上流のDNSを使う。［詳細設定］でカスタムDNSサーバーに192.168.1.1を指定した"><img loading="lazy" decoding="async" src="images/lab-apdns.png" alt="AP自身も上流のDNSを使う。［詳細設定］でカスタムDNSサーバーに192.168.1.1を指定した" width="2184" height="2188"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>AP自身も上流のDNSを使う。［詳細設定］でカスタムDNSサーバーに192.168.1.1を指定した</figcaption></figure><ol start="4">
+<li>［DHCPサーバー］の［一般設定］で［インターフェースを無視］を有効にする。IPv6の設定も開き、RAサービス、DHCPv6サービス、NDPプロキシをこのLANで無効にする。上流のRAが同じブリッジを通って端末に届く。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-apdhcp.png" aria-label="拡大　［DHCPサーバー］の［一般設定］。APでは［インターフェースを無視］にチェックを入れる"><img loading="lazy" decoding="async" src="images/lab-apdhcp.png" alt="［DHCPサーバー］の［一般設定］。APでは［インターフェースを無視］にチェックを入れる" width="2184" height="1404"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>［DHCPサーバー］の［一般設定］。APでは［インターフェースを無視］にチェックを入れる</figcaption></figure><figure><a class="zoomable" href="images/lab-apv6.png" aria-label="拡大　同じ画面の［IPv6 設定］。RA、DHCPv6、NDPプロキシを無効にしている"><img loading="lazy" decoding="async" src="images/lab-apv6.png" alt="同じ画面の［IPv6 設定］。RA、DHCPv6、NDPプロキシを無効にしている" width="2184" height="1383"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>同じ画面の［IPv6 設定］。RA、DHCPv6、NDPプロキシを無効にしている</figcaption></figure><ol start="5">
+<li>Wi-Fiの接続先ネットワークを <code>lan</code> にする。まだ上流にはつながない。APが変更前も <code>192.168.1.0/24</code> にある場合、Macの有線に <code>192.168.1.10/24</code> など未使用の固定アドレスを一時的に割り当てておく。変更前のアドレスが別のサブネットにある場合は、Macの手動設定画面を先に開き、次の変更に備える。</li>
+<li>［保存して適用］を押す。サブネットも変えた場合は、すぐにMacの有線を変更先の未使用アドレス（例として <code>192.168.1.10</code>、サブネットマスク <code>255.255.255.0</code>）に手動で切り替える。ここではAPが配布を停止していて、上流もつながっていないためDHCPでは取得できない。変更の確認期限内に <code>192.168.1.2</code> で管理画面を開いて確定する。もう一度［DHCPサーバー］を開き、IPv4の配布、RA、DHCPv6が止まっていることを確認する。</li>
+</ol>
+<h2 id="s2">LAN同士を1本だけつなぐ<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>既存ルーターのLANと、APのLANをつなぐ。MacをDHCPに戻し、APのWi-Fiに接続し直す。端末が取得するルーターは <code>192.168.1.1</code>、APの管理画面は <code>192.168.1.2</code> になる。AP自身の時刻同期やパッケージ一覧の更新まで通れば、AP用のDNSとデフォルト経路も確認できる。</p>
+<p>仮想環境では、APのブリッジにつないだ有線端末からDHCPを要求した。端末が取得したアドレスは <code>192.168.1.127</code>、ゲートウェイとDNSは上流の <code>192.168.1.1</code>。上流のリースは1件で、端末から上流とAPの両方へ送ったpingは、それぞれ2回とも応答があった。</p>
+<p>端末のゲートウェイが接続のたびに変わる場合は、増設したAPの上流ケーブルを抜いてからDHCPとRAを再確認する。上流ポートと無線バックホールを同時にブリッジするとループを作ることがある。経路が確認できるまでは有線1本にする。</p>
+<h2 id="s3">ゲストWi-Fiも増設する場合<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>この構成では、APに接続した機器と既存LANの機器が同じL2ネットワークにいる。SSIDを追加して <code>lan</code> に割り当てるだけでは隔離できない。ゲスト用も別室に延ばす場合は、<a href="15-vlan.html">VLANをAPまで運ぶ</a>構成にする。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="05-lan.html"><small>前章　05</small>LANのアドレス変更と再接続</a><a href="07-wifi.html"><small>次章　07</small>SSIDと暗号化、接続先LAN</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">既存LANから外した状態で設定する</a></li><li><a href="#s2">LAN同士を1本だけつなぐ</a></li><li><a href="#s3">ゲストWi-Fiも増設する場合</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

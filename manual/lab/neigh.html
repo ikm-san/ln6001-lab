@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>ARPとブリッジのFDBを比べる｜OpenWrtマニュアル</title><meta name="description" content="neigh.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/lab/neigh.html"><meta property="og:title" content="ARPとブリッジのFDBを比べる｜OpenWrtマニュアル"><meta property="og:description" content="neigh.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/lab/neigh.html"><link rel="stylesheet" href="../manual.css"><script defer src="../reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="../index.html#contents">目次</a><a href="../32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="../index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="../index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html">通信試験</a></nav><p class="category">検証環境</p><h1>ARPとブリッジのFDBを比べる</h1></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">neigh.sh</a></li></ol></details><div class="copy"><p>neigh.sh は破棄できる検証用のLinuxまたはOpenWrt環境で使います。運用中のルーターでは実行しないでください。 <a href="index.html">検証に必要な環境と読み方</a>を先に確認してください。</p>
+<h2 id="s1">neigh.sh<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">#!/bin/sh
+# Compare the ARP table of a client and the FDB on a virtual switch.
+# Only for disposable Linux/OpenWrt environments with ip-full and bridge.
+set -eu
+[ &quot;$(id -u)&quot; = 0 ] || { echo &#39;root required in a disposable lab&#39; &gt;&amp;2; exit 2; }
+for tool in ip bridge ping awk; do
+    command -v &quot;$tool&quot; &gt;/dev/null 2&gt;&amp;1 || { echo &quot;missing $tool&quot; &gt;&amp;2; exit 2; }
+done
+a=mac-left-$$
+b=mac-bridge-$$
+c=mac-right-$$
+owned=&#39;&#39;
+cleanup() {
+    status=$?
+    trap - EXIT
+    trap &#39;&#39; HUP INT TERM
+    set +e
+    for ns in $owned; do
+        if ! ip netns del &quot;$ns&quot;; then
+            printf &#39;cleanup required: %s\n&#39; &quot;$ns&quot; &gt;&amp;2
+            status=1
+        fi
+    done
+    exit &quot;$status&quot;
+}
+trap cleanup EXIT
+trap &#39;exit 130&#39; HUP INT TERM
+for ns in &quot;$a&quot; &quot;$b&quot; &quot;$c&quot;; do
+    ip netns add &quot;$ns&quot;
+    owned=&quot;$ns $owned&quot;
+    ip -n &quot;$ns&quot; link set lo up
+done
+ip -n &quot;$b&quot; link add desk type veth peer name left
+ip -n &quot;$b&quot; link add nas type veth peer name right
+ip -n &quot;$b&quot; link set desk netns &quot;$a&quot;
+ip -n &quot;$b&quot; link set nas netns &quot;$c&quot;
+ip -n &quot;$b&quot; link add sw type bridge
+ip -n &quot;$b&quot; link set sw up
+for port in left right; do
+    ip -n &quot;$b&quot; link set &quot;$port&quot; master sw
+    ip -n &quot;$b&quot; link set &quot;$port&quot; up
+done
+ip -n &quot;$a&quot; address add 192.168.55.10/24 dev desk
+ip -n &quot;$c&quot; address add 192.168.55.30/24 dev nas
+ip -n &quot;$a&quot; link set desk addrgenmode none
+ip -n &quot;$c&quot; link set nas addrgenmode none
+ip -n &quot;$a&quot; link set desk up
+ip -n &quot;$c&quot; link set nas up
+br() { ip netns exec &quot;$b&quot; bridge &quot;$@&quot;; }
+probe() { ip netns exec &quot;$a&quot; ping -c 1 -W 1 192.168.55.30 &gt;/dev/null; }
+probe
+br -d link show dev right | grep -q &#39; flood on&#39; || { echo &#39;missing bridge detail&#39; &gt;&amp;2; exit 1; }
+target=$(ip -n &quot;$c&quot; -o link show nas | awk &#39;{for(i=1;i&lt;=NF;i++)if($i==&quot;link/ether&quot;)print $(i+1)}&#39;)
+[ -n &quot;$target&quot; ]
+measure() {
+    entries=$(ip -n &quot;$a&quot; -4 neigh show to 192.168.55.30 dev desk)
+    arp=$(printf &#39;%s\n&#39; &quot;$entries&quot; | awk -v k=&quot;$target&quot; &#39;$0~k{n++}END{print n+0}&#39;)
+    entries=$(br fdb show brport right)
+    fdb=$(printf &#39;%s\n&#39; &quot;$entries&quot; | awk -v k=&quot;$target&quot; &#39;$1==k &amp;&amp; !/permanent|static/{n++}END{print n+0}&#39;)
+    printf &#39;%s arp=%s fdb=%s\n&#39; &quot;$1&quot; &quot;$arp&quot; &quot;$fdb&quot;
+    [ &quot;$arp/$fdb&quot; = &quot;$2&quot; ] || { echo &#39;unexpected table contents&#39; &gt;&amp;2; return 1; }
+}
+measure after-ping 1/1
+ip -n &quot;$a&quot; neigh del 192.168.55.30 dev desk
+measure arp-only-deleted 0/1
+probe
+measure arp-relearned 1/1
+br fdb del &quot;$target&quot; dev right master
+measure fdb-only-deleted 1/0
+probe
+measure fdb-relearned 1/1
+</code></pre>
+</div></div><a class="up" href="#top">ページの先頭へ ↑</a><p><a href="../index.html">目次へ</a>　<a href="index.html">通信試験の構成</a></p></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">neigh.sh</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="../index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

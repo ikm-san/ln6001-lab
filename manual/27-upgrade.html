@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>LN6001の初回導入と、コミュニティ版からのアップグレード｜OpenWrtマニュアル</title><meta name="description" content="ダウンロードするファイルは、今どのファームウェアで動いているかで決まる。最初に本体の型番とLuCIの概要画面を確認する。この章はLinksys Velop WRT Pro 7（LN6001-JP）を対象にしている。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/27-upgrade.html"><meta property="og:title" content="LN6001の初回導入と、コミュニティ版からのアップグレード｜OpenWrtマニュアル"><meta property="og:description" content="ダウンロードするファイルは、今どのファームウェアで動いているかで決まる。最初に本体の型番とLuCIの概要画面を確認する。この章はLinksys Velop WRT Pro 7（LN6001-JP）を対象にしている。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/27-upgrade.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group5">更新・保守・開発</a></nav><p class="category">27　/　42</p><h1>LN6001の初回導入と、コミュニティ版からのアップグレード</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">更新前に残すもの</a></li><li><a href="#s2">Macでダウンロードしたファイルを照合する</a></li><li><a href="#s3">LuCIで書き込む</a></li><li><a href="#s4">起動後に最初に確認すること</a></li></ol></details><div class="copy"><p>ダウンロードするファイルは、今どのファームウェアで動いているかで決まる。最初に本体の型番とLuCIの概要画面を確認する。この章はLinksys Velop WRT Pro 7（LN6001-JP）を対象にしている。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>現在の状態</th>
+<th>今回使用するファイルの末尾</th>
+<th>設定の保持</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ストックファームウェアから初めてコミュニティ版に移行</td>
+<td><code>-factory.bin</code></td>
+<td>外す。以前の設定は消える</td>
+</tr>
+<tr>
+<td>コミュニティ版から、設定引継ぎに対応するコミュニティ版へ更新</td>
+<td><code>-sysupgrade.bin</code></td>
+<td>保持する</td>
+</tr>
+</tbody></table>
+</div><p><a href="https://github.com/ikm-san/ln6001-lab">配布ページ</a>で、使用中の版から更新できることを確認する。配布元が指定する対象や移行条件に当てはまらないときは、書き込みを始めない。</p>
+<h2 id="s1">更新前に残すもの<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>MacをLN6001のLANポートへ有線で接続する。インターネットが使えなくても手順を読めるよう、必要なファイルをMacに保存する。</li>
+<li><a href="26-backup.html">バックアップ</a>を取り、LAN側アドレス、回線の接続方式、SSID、DHCP予約、VPN、追加パッケージを控える。ストックファームウェアから移る場合、古い設定一式をコミュニティ版に読み込ませず、必要な項目を設定し直す。</li>
+<li><a href="https://github.com/ikm-san/ln6001-community/releases">Releases</a>から対象のイメージと同じリリースの <code>SHA256SUMS</code> をダウンロードする。ファイル名に型番が含まれることと、末尾の種類をもう一度確認する。</li>
+</ol>
+<h2 id="s2">Macでダウンロードしたファイルを照合する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>次はコミュニティ版から更新する例。ターミナルで保存先のフォルダに移動し、実際に取得したファイル名を指定する。初回導入では最初の行を取得した <code>-factory.bin</code> の名前に変える。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">image=openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin
+awk -v name=&quot;$image&quot; &#39;$2 == name || $2 == &quot;*&quot; name {print}&#39; SHA256SUMS | shasum -a 256 -c -
+</code></pre>
+</div><p>対象のファイル名に続いて <code>OK</code> と表示されることを確認する。結果が空、別名、または失敗の場合は中止する。照合で確認できるのは配布元の一覧との一致だ。配布元のリポジトリ名と対象機種も確認する。</p>
+<h2 id="s3">LuCIで書き込む<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>初回導入は、ストックファームウェアの［システム］→［バックアップ / ファームウェア更新］を使う。英語表示では［Backup / Flash Firmware］。<strong>設定を保持するチェックを外す。</strong> 画面は<a href="https://ikm-san.github.io/ln6001-lab/firmware.html">初回導入の手順</a>で確認できる。</p>
+<p>コミュニティ版からの更新は［システム］→［バックアップ/フラッシュ］を開き、［新しいファームウェアイメージをフラッシュ］の［イメージファイルをフラッシュ］で <code>-sysupgrade.bin</code> を選ぶ。</p>
+<figure><a class="zoomable" href="images/r5-flash.png" aria-label="拡大　コミュニティ版のフラッシュ操作画面。下段でファームウェアのファイルを選ぶ"><img loading="lazy" decoding="async" src="images/r5-flash.png" alt="コミュニティ版のフラッシュ操作画面。下段でファームウェアのファイルを選ぶ" width="2496" height="1250"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>コミュニティ版のフラッシュ操作画面。下段でファームウェアのファイルを選ぶ</figcaption></figure><p>アップロード後にLuCIが表示する機種、ファイル情報、設定の保持を確認する。機種不一致や互換性の警告が出た場合は中止する。更新を実行したら、再起動が完了するまでLANケーブルと電源を抜かない。</p>
+<h2 id="s4">起動後に最初に確認すること<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li>初回導入なら、MacでDHCPリースを更新して<a href="02-login.html">管理画面にログイン</a>する。管理用パスワード、LAN、WAN、Wi-Fiの順に設定する。</li>
+<li>コミュニティ版からの更新なら、更新前の管理用アドレスで接続する。概要画面で更新後の版を確認し、DHCP予約、IPv4とIPv6、VPN、フィルタリングの動作を試す。</li>
+<li>設定を保持しても、後から追加したプログラムがすべて引き継がれるとは限らない。<a href="25-packages.html">パッケージ</a>と<a href="30-logs.html">サービスの起動状態</a>を照合する。2回線を使う場合は<a href="23-mwan.html">mwan3の有効化</a>も確認する。</li>
+</ul>
+<p><a href="29-build.html">コミュニティファームウェアのソースとビルド方法</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="26-backup.html"><small>前章　26</small>設定と自作ファイルのバックアップ</a><a href="28-ai.html"><small>次章　28</small>MacのAIからカメラ用Wi-Fiを設定</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">更新前に残すもの</a></li><li><a href="#s2">Macでダウンロードしたファイルを照合する</a></li><li><a href="#s3">LuCIで書き込む</a></li><li><a href="#s4">起動後に最初に確認すること</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

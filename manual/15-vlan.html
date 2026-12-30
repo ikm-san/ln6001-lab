@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>家族用とカメラ用のWi-Fiを、LANケーブル1本で2階まで延ばす｜OpenWrtマニュアル</title><meta name="description" content="カメラが1階のOpenWrtルーターにしか接続しないなら、ブリッジを分けるだけで目的を満たせる。2階にもアクセスポイントを置き、家族用とカメラ用の両方を出すときは、1本のケーブルに流すフレームをIEEE 802.1Qのタグで区別する。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/15-vlan.html"><meta property="og:title" content="家族用とカメラ用のWi-Fiを、LANケーブル1本で2階まで延ばす｜OpenWrtマニュアル"><meta property="og:description" content="カメラが1階のOpenWrtルーターにしか接続しないなら、ブリッジを分けるだけで目的を満たせる。2階にもアクセスポイントを置き、家族用とカメラ用の両方を出すときは、1本のケーブルに流すフレームをIEEE 802.1Qのタグで区別する。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/15-vlan.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group3">LANの分離と通信制御</a></nav><p class="category">15　/　42</p><h1>家族用とカメラ用のWi-Fiを、LANケーブル1本で2階まで延ばす</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">ケーブルの両端を書き出す</a></li><li><a href="#s2">LuCIで設定する順番</a></li><li><a href="#s3">片側だけ直しても通らないとき</a></li></ol></details><div class="copy"><p>カメラが1階のOpenWrtルーターにしか接続しないなら、<a href="14-bridge.html">ブリッジを分ける</a>だけで目的を満たせる。2階にもアクセスポイントを置き、家族用とカメラ用の両方を出すときは、1本のケーブルに流すフレームをIEEE 802.1Qのタグで区別する。</p>
+<figure><a class="zoomable" href="images/vlan.png" aria-label="拡大　1階と2階を結ぶケーブルではVLAN 10、30、40をタグ付きで運ぶ"><img loading="lazy" decoding="async" src="images/vlan.png" alt="1階と2階を結ぶケーブルではVLAN 10、30、40をタグ付きで運ぶ" width="1440" height="1062"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>構成図</b>1階と2階を結ぶケーブルではVLAN 10、30、40をタグ付きで運ぶ</figcaption></figure><h2 id="s1">ケーブルの両端を書き出す<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>用途</th>
+<th align="right">VLAN ID</th>
+<th>1階の上り下り共用ポート</th>
+<th>2階の接続ポート</th>
+<th>2階のSSID</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>家族</td>
+<td align="right">10</td>
+<td>タグ付き</td>
+<td>タグ付き</td>
+<td>Home</td>
+</tr>
+<tr>
+<td>来客</td>
+<td align="right">30</td>
+<td>タグ付き</td>
+<td>タグ付き</td>
+<td>Home-Guest</td>
+</tr>
+<tr>
+<td>カメラ</td>
+<td align="right">40</td>
+<td>タグ付き</td>
+<td>タグ付き</td>
+<td>Home-IoT</td>
+</tr>
+</tbody></table>
+</div><p>カメラを有線で直結するポートを追加するなら、そのポートだけはVLAN 40をタグなしで出す。入ってくるタグなしのフレームをどのVLANへ入れるかを決めるのがPVIDだ。送信時にタグを外す設定と、受信時のPVIDを対にする。</p>
+<h2 id="s2">LuCIで設定する順番<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>ここではブリッジVLANフィルタリングを使える機種を想定する。機種によって物理ポートとデバイスの対応は異なる。管理用のポートを今回のブリッジから独立させておき、作業中はそこから接続する。離れたAPの管理経路がこのケーブルしかない場合は、手元で設定してから設置する。</p>
+<ol>
+<li>両端で［ネットワーク］→［インターフェース］→［デバイス］を開く。上の表に対応する物理ポートを確認する。両方の機器で管理用ポートからLuCIを開けることを確かめる。幹線用のポートが既存のブリッジに属していれば、そこから外して専用の <code>br-trunk</code> に移す。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-trunk-ports.png" aria-label="拡大　ブリッジデバイスbr-trunkに、上階とつなぐポートを追加した。uplinkは検証用のポート名"><img loading="lazy" decoding="async" src="images/lab-trunk-ports.png" alt="ブリッジデバイスbr-trunkに、上階とつなぐポートを追加した。uplinkは検証用のポート名" width="2184" height="1733"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>ブリッジデバイスbr-trunkに、上階とつなぐポートを追加した。uplinkは検証用のポート名</figcaption></figure><ol start="2">
+<li>両端とも <code>br-trunk</code> の［設定…］を開く。管理用の <code>br-lan</code> とは別のブリッジだ。［ブリッジ VLAN フィルタリング］で［VLAN フィルタリングを有効化］にチェックを入れ、VLAN IDに <code>10</code>、<code>30</code>、<code>40</code> を1行ずつ追加する。ケーブルをつなぐポートで3行ともタグ付きの <code>T</code> を選ぶ。途中に管理型スイッチがある場合は、その両ポートも同じ設定にする。</li>
+<li>1階も2階も、3行すべての［ローカル］を選ぶ。それぞれの機器でVLANデバイスを使うためだ。ブリッジ名が <code>br-trunk</code> なら、VLAN 40のデバイスは <code>br-trunk.40</code> となる。</li>
+<li>1階では <code>br-trunk.40</code> をカメラ用の <code>br-iot</code> のポートに加え、<code>iot</code> のIPアドレスとDHCPは1階に残す。2階でも <code>br-trunk.40</code> をカメラ用ブリッジに入れ、IPアドレスを持たない中継用インターフェースにSSIDを割り当てる。2階でDHCPやRAは配らない。</li>
+<li>まずカメラ用の1系統を通し、1階のDHCPからアドレスを受け取れることを確認する。家族用と来客用も同じ手順で追加する。ネットワーク間の許可は<a href="16-firewall.html">1階のファイアウォール</a>で指定する。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-trunk-tags.png" aria-label="拡大　br-trunkの全行でローカルがオン、uplink列はタグ付きのT"><img loading="lazy" decoding="async" src="images/lab-trunk-tags.png" alt="br-trunkの全行でローカルがオン、uplink列はタグ付きのT" width="2184" height="1785"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>br-trunkの全行でローカルがオン、uplink列はタグ付きのT</figcaption></figure><p>［保存して適用］後、<code>bridge vlan show dev uplink</code> で対象の3つのIDを確認する。<code>uplink</code> は実際のポート名に読み替える。この構成では3行とも <code>PVID</code> や <code>Egress Untagged</code> の表示は付かない。仮想環境では <code>br-trunk.10</code>、<code>br-trunk.30</code>、<code>br-trunk.40</code> の3デバイスが生成された。</p>
+<h2 id="s3">片側だけ直しても通らないとき<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>次は仕組みを確認するための別の検証例だ。タグなしで接続する端末と、VLAN 20のタグを扱う端末をLinuxブリッジで結んだ。端末のアドレスは固定し、DHCPもルーターのIP転送も使っていない。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>手前のポート</th>
+<th>奥のポート</th>
+<th>ping応答</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PVID 20・タグなし</td>
+<td>20・タグ付き</td>
+<td>2/2</td>
+</tr>
+<tr>
+<td>PVID 20・タグなし</td>
+<td>20の所属を削除</td>
+<td>0/2</td>
+</tr>
+<tr>
+<td>PVID 20・タグなし</td>
+<td>20に戻す</td>
+<td>2/2</td>
+</tr>
+<tr>
+<td>PVID 10・タグなし</td>
+<td>20・タグ付き</td>
+<td>0/2</td>
+</tr>
+<tr>
+<td>PVID 20に戻す</td>
+<td>20・タグ付き</td>
+<td>2/2</td>
+</tr>
+</tbody></table>
+</div><p>VLAN IDを20に固定した追加試験でも、手前のポートからPVIDだけを外すと0/2、送信時にタグを外す指定だけを外しても0/2だった。両方を戻すと、その都度2/2に戻った。</p>
+<p><code>bridge vlan show</code> の出力で <code>PVID</code> と <code>Egress Untagged</code> を確認できる。コマンドがない場合は<a href="25-packages.html">パッケージ一覧</a>で <code>bridge</code> を探す。通らないときは最後に変更したポートの所属とPVIDをセットで戻す。</p>
+<p><a href="https://man7.org/linux/man-pages/man8/bridge.8.html">LinuxブリッジのVLAN設定</a> ・ <a href="lab/index.html">独立した検証環境で再現する</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="14-bridge.html"><small>前章　14</small>カメラ用ブリッジを手動で作る</a><a href="16-firewall.html"><small>次章　16</small>ファイアウォールと上流LANの遮断</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">ケーブルの両端を書き出す</a></li><li><a href="#s2">LuCIで設定する順番</a></li><li><a href="#s3">片側だけ直しても通らないとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

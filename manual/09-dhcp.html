@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>DHCPの配布範囲を決め、プリンターのアドレスを予約する｜OpenWrtマニュアル</title><meta name="description" content="同じプリンターに毎回同じアドレスを使わせたいときは、プリンター側をDHCPのままにして、DHCPサーバー側でアドレスを予約できる。APとして使っている機器に予約を書いても、実際に配布しているのが上流のルーターなら、その予約は使われない。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/09-dhcp.html"><meta property="og:title" content="DHCPの配布範囲を決め、プリンターのアドレスを予約する｜OpenWrtマニュアル"><meta property="og:description" content="同じプリンターに毎回同じアドレスを使わせたいときは、プリンター側をDHCPのままにして、DHCPサーバー側でアドレスを予約できる。APとして使っている機器に予約を書いても、実際に配布しているのが上流のルーターなら、その予約は使われない。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/09-dhcp.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group2">Wi-Fiとアドレス配布</a></nav><p class="category">09　/　42</p><h1>DHCPの配布範囲を決め、プリンターのアドレスを予約する</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">開始と制限を読む</a></li><li><a href="#s2">1台だけ予約する</a></li><li><a href="#s3">確認する3か所</a></li></ol></details><div class="copy"><p>同じプリンターに毎回同じアドレスを使わせたいときは、プリンター側をDHCPのままにして、DHCPサーバー側でアドレスを予約できる。APとして使っている機器に予約を書いても、実際に配布しているのが上流のルーターなら、その予約は使われない。</p>
+<h2 id="s1">開始と制限を読む<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［インターフェース］→<code>lan</code>→［編集］→［DHCPサーバー］→［IPv4 設定］を開く。次は <code>192.168.1.1/24</code> で動いているOpenWrtルーターの例。</p>
+<figure><a class="zoomable" href="images/lab-range.png" aria-label="拡大　開始120、制限30。制限は配布するアドレスの個数を表す"><img loading="lazy" decoding="async" src="images/lab-range.png" alt="開始120、制限30。制限は配布するアドレスの個数を表す" width="2184" height="1332"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>開始120、制限30。制限は配布するアドレスの個数を表す</figcaption></figure><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>開始</th>
+<th>制限</th>
+<th>自動配布の範囲</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>100</td>
+<td>150</td>
+<td><code>192.168.1.100</code> 〜 <code>192.168.1.249</code></td>
+</tr>
+<tr>
+<td>120</td>
+<td>30</td>
+<td><code>192.168.1.120</code> 〜 <code>192.168.1.149</code></td>
+</tr>
+</tbody></table>
+</div><p><code>開始</code> はネットワークアドレスからのオフセットで、<code>制限</code> は件数だ。最終アドレスは開始位置に「件数 − 1」を足す。末尾の数字だけで計算できるのは、上の例が /24 だからだ。範囲を縮めても既存の端末が手元に持つリースは一斉に切り替わらない。</p>
+<h2 id="s2">1台だけ予約する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>プリンターを使う接続方法を決める。有線LANとWi-FiでMACアドレスが異なる機器がある。</li>
+<li>［ネットワーク］→［DHCP］で、アクティブなDHCP割り当てと機器側のMACアドレスを照合する。他の予約と、DHCPを使わない固定機器のアドレスも確認する。</li>
+<li>［リース］で［追加］を選び、ホスト名、確認したMACアドレス、予約するIPv4アドレスを入力する。例では <code>desk</code> に <code>192.168.1.30</code> を割り当てた。配布範囲外でも同じサブネット内で、ルーターやほかの機器が使っていないアドレスを選ぶ。</li>
+<li>［保存して適用］。対象機器でリースを更新し、一覧の下段まで見る。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-leases.png" aria-label="拡大　上は予約、下は実際の割り当て。deskは予約した末尾30、readerは自動配布範囲から末尾126を取得した"><img loading="lazy" decoding="async" src="images/lab-leases.png" alt="上は予約、下は実際の割り当て。deskは予約した末尾30、readerは自動配布範囲から末尾126を取得した" width="2184" height="1680"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>上は予約、下は実際の割り当て。deskは予約した末尾30、readerは自動配布範囲から末尾126を取得した</figcaption></figure><h2 id="s3">確認する3か所<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ul>
+<li><strong>予約</strong>　ホスト名と予約アドレスが正しいか。</li>
+<li><strong>割り当て</strong>　プリンターが新しいアドレスを取得したか。</li>
+<li><strong>印刷先</strong>　Macに登録してある宛先が古いアドレスのままになっていないか。</li>
+</ul>
+<p>SSHなら、次の例でリースファイルの該当行からIPv4アドレスだけを取り出せる。リースファイルの位置を変更している場合はそのパスに読み替える。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">awk &#39;$4 == &quot;desk&quot; { print $3 }&#39; /tmp/dhcp.leases
+</code></pre>
+</div><p>ホスト名が登録されていない端末では何も表示されない。LuCIの割り当て一覧で照合する。スマートフォンの場合は、Wi-Fiごとのプライベートアドレスの設定も確認する。</p>
+<p>予約をやめるときは対象の行だけを削除して適用し、機器でリースを更新する。変更を保存する前なら<a href="13-uci.html">UCIの差分と取り消し</a>も使える。</p>
+<p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/network/services/dnsmasq/files/dnsmasq.init">配布範囲を計算するdnsmasqの起動処理</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="08-roam.html"><small>前章　08</small>別の部屋へWi-Fiを延ばす</a><a href="10-dns.html"><small>次章　10</small>NASとプリンターの名前解決</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">開始と制限を読む</a></li><li><a href="#s2">1台だけ予約する</a></li><li><a href="#s3">確認する3か所</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

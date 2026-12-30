@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtはどこで何をしているのか。MacでWebページを開くまで｜OpenWrtマニュアル</title><meta name="description" content="OpenWrtはLinuxをベースにした、ルーター向けのOSだ。設定画面のLuCIを閉じても、家の中の端末はインターネットに接続できる。Webサーバーと、アドレス配布やパケット転送を担当する部分が別々に動いているからだ。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/37-architecture.html"><meta property="og:title" content="OpenWrtはどこで何をしているのか。MacでWebページを開くまで｜OpenWrtマニュアル"><meta property="og:description" content="OpenWrtはLinuxをベースにした、ルーター向けのOSだ。設定画面のLuCIを閉じても、家の中の端末はインターネットに接続できる。Webサーバーと、アドレス配布やパケット転送を担当する部分が別々に動いているからだ。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/37-architecture.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group7">OpenWrtの仕組みと運用</a></nav><p class="category">37　/　42</p><h1>OpenWrtはどこで何をしているのか。MacでWebページを開くまで</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">最初にMacが参加するLANが決まる</a></li><li><a href="#s2">Wi-Fiにつながってからアドレスを取得する</a></li><li><a href="#s3">DNSの問い合わせとWebの通信は通る場所が違う</a></li><li><a href="#s4">LuCIで変更した設定が反映されるまで</a></li><li><a href="#s5">自宅の構成に当てはめる</a></li></ol></details><div class="copy"><p>OpenWrtはLinuxをベースにした、ルーター向けのOSだ。設定画面のLuCIを閉じても、家の中の端末はインターネットに接続できる。Webサーバーと、アドレス配布やパケット転送を担当する部分が別々に動いているからだ。</p>
+<p>ここでは、自宅のMacがWi-Fiに接続し、外部のWebページを初めて開くところを追う。OpenWrtルーター1台がアクセスポイント、DHCPサーバー、DNSの問い合わせ先、デフォルトゲートウェイを兼ねている。ブラウザー独自の暗号化DNSやVPNは使わず、名前解決も接続もキャッシュされていないとする。</p>
+<h2 id="s1">最初にMacが参加するLANが決まる<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>Macが <code>Home</code> というSSIDを選び、認証に成功する。［ネットワーク］→［ワイヤレス］でそのSSIDの接続先に <code>lan</code> を指定し、<code>lan</code> が <code>br-lan</code> を使っていれば、Macはこのブリッジに参加する。ケーブルで接続したNASも同じブリッジにいれば、同じLANから通信できる。</p>
+<figure><a class="zoomable" href="images/lab-home.png" aria-label="拡大　家族用SSIDの設定。HomeというSSIDと、接続先のlanは別々の項目になっている"><img loading="lazy" decoding="async" src="images/lab-home.png" alt="家族用SSIDの設定。HomeというSSIDと、接続先のlanは別々の項目になっている" width="2184" height="2137"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>家族用SSIDの設定。HomeというSSIDと、接続先のlanは別々の項目になっている</figcaption></figure><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>画面で見る名前</th>
+<th>役割</th>
+<th>この例での値</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ESSID</td>
+<td>端末で選ぶWi-Fi名</td>
+<td>Home</td>
+</tr>
+<tr>
+<td>ネットワーク</td>
+<td>設定上の論理インターフェース</td>
+<td>lan</td>
+</tr>
+<tr>
+<td>デバイス</td>
+<td>Linuxがパケットを出し入れする先</td>
+<td>br-lan</td>
+</tr>
+<tr>
+<td>ゾーン</td>
+<td>ファイアウォールのルールを適用する範囲</td>
+<td>lan</td>
+</tr>
+</tbody></table>
+</div><p>左からたどった <code>Home</code>、<code>lan</code>、<code>br-lan</code> は設定上の対応関係で、パケットが三つのデバイスを順に通るという意味ではない。インターフェースとゾーンが両方とも <code>lan</code> なのは、それぞれに同じ名前を付けてあるためだ。別のインターフェースを作っても、同じゾーンに入れることはできる。通信を分けたいときはこの対応が重要になる。<a href="14-bridge.html">ブリッジとインターフェースの設定</a>に具体例がある。</p>
+<h2 id="s2">Wi-Fiにつながってからアドレスを取得する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>IPv4では、MacからのDHCP要求に対して、この例では <code>dnsmasq</code> がアドレスなどを配る。Mac側の「TCP/IP」と「DNS」を見ると、次の三つの値を確認できる。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>例</th>
+<th>何に使うか</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IPv4アドレス</td>
+<td>192.168.1.126/24</td>
+<td>Mac自身のアドレスと、直接通信できる範囲を決める</td>
+</tr>
+<tr>
+<td>ルーター</td>
+<td>192.168.1.1</td>
+<td>ほかのネットワークへ向かうパケットを渡す</td>
+</tr>
+<tr>
+<td>DNSサーバー</td>
+<td>192.168.1.1</td>
+<td>名前に対応するアドレスを問い合わせる</td>
+</tr>
+</tbody></table>
+</div><p>下二つは同じ値でも役割が異なる。DHCPで使えないDNSを配ると、ゲートウェイへの接続は成功するのに名前が引けない。反対にデフォルト経路だけを失うと、同じLANにあるDNSが応答しても外部へ出られない。</p>
+<p>IPv6では、アドレスの取得とデフォルトルーターの学習の仕組みが異なる。OpenWrtでこの例のRAとDHCPv6を担当するのは <code>odhcpd</code> だ。<a href="11-ipv6.html">IPv6の経路とRA</a>で別に確認する。</p>
+<h2 id="s3">DNSの問い合わせとWebの通信は通る場所が違う<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>Macが <code>192.168.1.1</code> のDNSへ問い合わせる。宛先はルーター自身なので、ファイアウォールでは <code>input</code> を通る。</li>
+<li><code>dnsmasq</code> がローカルの登録内容やキャッシュで回答できず、上流のDNSへ問い合わせる場合、ルーターが新しい通信を開始する。これは <code>output</code> に当たる。</li>
+<li>Macが名前解決で得た外部のWebサーバーへ接続する。Macが送ったパケットをルーターがWANへ転送するので、<code>forward</code> を通る。</li>
+<li>WAN側でIPv4のマスカレードを使う構成では、送信元アドレスが変換される。応答が戻ると、接続の記録に従ってMacへ転送される。</li>
+</ol>
+<p><code>firewall4</code> はOpenWrtのファイアウォール設定からnftablesのルールを生成する。実際にパケットとルールを照合するのはLinuxカーネルだ。設定名の <code>fw4</code> や <code>nft</code> が出てきたら、<a href="16-firewall.html">入力と転送の違い</a>を参照してほしい。</p>
+<p>一方、同じLANのNASへ直接アクセスする通信は、通常はルーターのIP転送を使わない。端末がNASのMACアドレスを調べ、ブリッジがそのフレームを転送する。<a href="42-neigh.html">ARPとブリッジの転送表</a>で確認できる。</p>
+<h2 id="s4">LuCIで変更した設定が反映されるまで<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>名前</th>
+<th>担当</th>
+<th>調べるときの入口</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LuCI</td>
+<td>ブラウザーから設定・状態を扱う</td>
+<td>日本語の管理画面</td>
+</tr>
+<tr>
+<td>UCI</td>
+<td>設定を読み書きする</td>
+<td><code>/etc/config/</code> と <code>uci</code></td>
+</tr>
+<tr>
+<td>ubus</td>
+<td>サービス同士で状態を照会し、操作を依頼する</td>
+<td><code>ubus list</code> で対象を絞る</td>
+</tr>
+<tr>
+<td>netifd</td>
+<td>インターフェースや経路を管理する</td>
+<td><code>ifstatus lan</code></td>
+</tr>
+<tr>
+<td>procd</td>
+<td>サービスの起動や監視を担当する</td>
+<td><code>/etc/init.d/</code> と <code>ubus</code></td>
+</tr>
+</tbody></table>
+</div><p>たとえばLANのアドレスを変更するとき、LuCIの入力欄に新しい値が出ている段階と、Macが新しいゲートウェイを受け取った段階の間には、設定の保存、ネットワークへの反映、端末のリース更新がある。途中の状態を見たいときは<a href="13-uci.html">UCIで設定を読む</a>から<a href="38-netifd.html">netifdの稼働状態を読む</a>へ進む。</p>
+<h2 id="s5">自宅の構成に当てはめる<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>管理画面のある機器と、回線の接続を担当する機器が一致するとは限らない。<a href="06-ap.html">有線APとして増設</a>している場合、上の例のDHCPもDNSもデフォルトゲートウェイも、上位のホームゲートウェイが担当していることがある。まず<a href="01-mode.html">配線とゲートウェイ</a>を確認してから、該当する機器の設定を開く。</p>
+<p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/network/config/netifd/files/sbin/ifstatus">OpenWrtのifstatus</a>　<a href="https://github.com/openwrt/firewall4/blob/master/root/usr/share/firewall4/templates/ruleset.uc">firewall4のルール構成</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="36-status.html"><small>前章　36</small>アドレスを出さずに状態を確認</a><a href="38-netifd.html"><small>次章　38</small>ubusでnetifdの稼働状態を読む</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">最初にMacが参加するLANが決まる</a></li><li><a href="#s2">Wi-Fiにつながってからアドレスを取得する</a></li><li><a href="#s3">DNSの問い合わせとWebの通信は通る場所が違う</a></li><li><a href="#s4">LuCIで変更した設定が反映されるまで</a></li><li><a href="#s5">自宅の構成に当てはめる</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

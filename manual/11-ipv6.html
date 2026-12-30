@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>WANでIPv6が使えるのに、LANの端末からつながらない｜OpenWrtマニュアル</title><meta name="description" content="OpenWrtルーター自身はIPv6でインターネットに出られる。ところが、MacからはIPv4しか通らない。こういうときは、WANに付いたアドレスを見て終わりにしない。LANへ渡せるプレフィックスを受け取っているか、そのプレフィックスをLANで広告しているかを順に見る。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/11-ipv6.html"><meta property="og:title" content="WANでIPv6が使えるのに、LANの端末からつながらない｜OpenWrtマニュアル"><meta property="og:description" content="OpenWrtルーター自身はIPv6でインターネットに出られる。ところが、MacからはIPv4しか通らない。こういうときは、WANに付いたアドレスを見て終わりにしない。LANへ渡せるプレフィックスを受け取っているか、そのプレフィックスをLANで広告しているかを順に見る。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/11-ipv6.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group2">Wi-Fiとアドレス配布</a></nav><p class="category">11　/　42</p><h1>WANでIPv6が使えるのに、LANの端末からつながらない</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">WANのアドレスと、LANへ配るプレフィックスを区別する</a></li><li><a href="#s2">ルーターとして配るときのRAとDHCPv6</a></li><li><a href="#s3">ローカルのアドレスはあるのに、既定の経路がない</a></li><li><a href="#s4">Macで二つの経路を比較する</a></li><li><a href="#s5">HGWの下でプレフィックスを受け取れない場合</a></li></ol></details><div class="copy"><p>OpenWrtルーター自身はIPv6でインターネットに出られる。ところが、MacからはIPv4しか通らない。こういうときは、WANに付いたアドレスを見て終わりにしない。LANへ渡せるプレフィックスを受け取っているか、そのプレフィックスをLANで広告しているかを順に見る。</p>
+<h2 id="s1">WANのアドレスと、LANへ配るプレフィックスを区別する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［インターフェース］で、上流側のIPv6インターフェースを開く。名前は <code>wan6</code> のほか、接続方式によっては動的に作られる。次の三つを調べる。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>見る場所</th>
+<th>確認すること</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WAN側のIPv6インターフェース</td>
+<td>インターフェースが起動し、利用中の接続方式に合う経路があるか</td>
+</tr>
+<tr>
+<td>委任プレフィックス（DHCPv6-PD）</td>
+<td>配下のネットワークに割り当てられる範囲を上流から受け取ったか</td>
+</tr>
+<tr>
+<td>LAN側のインターフェース</td>
+<td>委任された範囲からLAN用のプレフィックスを割り当てたか</td>
+</tr>
+</tbody></table>
+</div><p>SSHで確認するなら、次の例はアドレスを表示せずに状態と長さだけを取り出す。インターフェース名を手元の構成に合わせる。空欄は、その問い合わせ先に該当する値がないことを示す。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ifstatus wan6 | jsonfilter -e &#39;@.up&#39;
+ifstatus wan6 | jsonfilter -e &#39;@[&quot;ipv6-prefix&quot;][*].mask&#39;
+ifstatus lan  | jsonfilter -e &#39;@[&quot;ipv6-prefix-assignment&quot;][*].mask&#39;
+</code></pre>
+</div><p>LANではULAにも割り当て長が表示される。長さが出ただけでは、インターネット向けのプレフィックスを取得できたとは判断できない。LuCIで委任元とLANの割り当てを照合する。</p>
+<h2 id="s2">ルーターとして配るときのRAとDHCPv6<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>上流からプレフィックスの委任を受ける構成を例にする。</p>
+<ol>
+<li>WAN側でDHCPv6クライアントがプレフィックスを要求する設定になっているか確認する。</li>
+<li><code>lan</code> の［編集］→［詳細設定］でIPv6の割り当て長を確認する。一般的なSLAAC用のLANは <code>/64</code> を一つ使う。委任された範囲に収まるようにする。</li>
+<li>［DHCPサーバー］→［IPv6 設定］でRAサービスとDHCPv6サービスを確認する。自分がこのLANのルーターを務める例では、RAをサーバーモードにする。DHCPv6で配る情報があればDHCPv6サービスも設定する。</li>
+<li>保存して適用し、端末のWi-Fiをつなぎ直す。接続先のIPv6アドレスに加え、デフォルト経路があるかも確認する。</li>
+</ol>
+<figure><a class="zoomable" href="images/lab-ra.png" aria-label="拡大　LANの編集画面。RAとDHCPv6は個別に設定できる"><img loading="lazy" decoding="async" src="images/lab-ra.png" alt="LANの編集画面。RAとDHCPv6は個別に設定できる" width="2184" height="1794"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>LANの編集画面。RAとDHCPv6は個別に設定できる</figcaption></figure><p>端末にデフォルトルーターを知らせるのはRAだ。DHCPv6でDNSサーバーを受け取れても、RAが届かなければデフォルト経路が入らないことがある。ICMPv6を一括で遮断すると、RAや近隣探索、通信可能なパケットサイズの通知まで止めてしまう。</p>
+<h2 id="s3">ローカルのアドレスはあるのに、既定の経路がない<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>上流からIPv6のデフォルト経路もグローバルプレフィックスも受け取らない仮想環境で、端末を新しく作って確かめた。LAN側にULAを用意し、RAはサーバーモードにした。SLAACで端末にULAが付いた一方で、RAから得たデフォルト経路は0本だった。DHCPv6サービスを停止してもこの結果は変わらなかった。実際に受信したRAを見ると、プレフィックスの有効期間は5400秒でも、デフォルトルーターとして使える期間（Router Lifetime）は0秒だった。</p>
+<p>アドレスを取得できたこと、外部宛ての経路があること、実際に外へ通信できることの三つを、端末で順に確認したい。</p>
+<h2 id="s4">Macで二つの経路を比較する<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">curl -4 -sS -o /dev/null --connect-timeout 5 -w &#39;%{http_code}\n&#39; https://www.google.com/
+curl -6 -sS -o /dev/null --connect-timeout 5 -w &#39;%{http_code}\n&#39; https://www.google.com/
+</code></pre>
+</div><p>同じ宛先から両方でHTTP応答を受け取れるかを見る。名前の解決に失敗する場合は<a href="10-dns.html">DNS</a>を先に確認する。IPv6だけ通ってIPv4が通らないときは、<a href="04-wan.html">IPv4 over IPv6の接続状態</a>に戻る。</p>
+<h2 id="s5">HGWの下でプレフィックスを受け取れない場合<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>HGWが自分のLAN用に一つだけプレフィックスを受け取り、配下には再委任しない構成もある。LAN側のRAを有効にするだけでは、ルーティングに使える範囲は増えない。Wi-Fiを追加するのが目的なら<a href="06-ap.html">APとして接続する</a>。ネットワークを分けたいときは、上流が委任できる範囲を先に確認する。</p>
+<p>変更を戻すときは、WANでの要求、LANへの割り当て、RAとDHCPv6の動作を変更前に戻し、端末を再接続する。以前のRAで取得した経路が端末に残っている間は、ルーター側だけ見ても結果がそろわない。</p>
+<p><a href="https://github.com/openwrt/odhcpd#configuration">odhcpdのRA・DHCPv6・NDP設定</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="10-dns.html"><small>前章　10</small>NASとプリンターの名前解決</a><a href="12-route.html"><small>次章　12</small>静的ルートとメトリック</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">WANのアドレスと、LANへ配るプレフィックスを区別する</a></li><li><a href="#s2">ルーターとして配るときのRAとDHCPv6</a></li><li><a href="#s3">ローカルのアドレスはあるのに、既定の経路がない</a></li><li><a href="#s4">Macで二つの経路を比較する</a></li><li><a href="#s5">HGWの下でプレフィックスを受け取れない場合</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

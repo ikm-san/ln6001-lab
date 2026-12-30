@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtルーターで予備回線を使うとき、mwan3のどこを確認するか｜OpenWrtマニュアル</title><meta name="description" content="光回線が使える間は光回線を使いたい。光回線が切れたときだけ、データ容量に上限のある予備回線に切り替えたい。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/23-mwan.html"><meta property="og:title" content="OpenWrtルーターで予備回線を使うとき、mwan3のどこを確認するか｜OpenWrtマニュアル"><meta property="og:description" content="光回線が使える間は光回線を使いたい。光回線が切れたときだけ、データ容量に上限のある予備回線に切り替えたい。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/23-mwan.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group4">VPNと回線の運用</a></nav><p class="category">23　/　42</p><h1>OpenWrtルーターで予備回線を使うとき、mwan3のどこを確認するか</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">まず、自動起動を確認する</a></li><li><a href="#s2">mwan3でも予備回線が有効か</a></li><li><a href="#s3">443番の通信はどのルールに一致するか</a></li><li><a href="#s4">ポリシーが参照するメンバーを読む</a></li><li><a href="#s5">光回線を優先する設定に変える</a></li><li><a href="#s6">実際の切り替えで見ること</a></li><li><a href="#s7">予備回線が100%なのに、一部の端末だけ開けない</a></li></ol></details><div class="copy"><p>光回線が使える間は光回線を使いたい。光回線が切れたときだけ、データ容量に上限のある予備回線に切り替えたい。</p>
+<p>2回線ともに通信できるようにしたあと、もう一つ確認しておきたいのが、<strong>普段のWebアクセスにも予備回線が使われないか</strong>です。</p>
+<p>LN6001用の最新のコミュニティファームウェアには、複数の回線を扱うmwan3と、LuCIの［MultiWAN Manager］が入っています。OpenWrt 25.x以降を対象に、公開されている配布イメージの設定例を読みます。光回線を <code>wan</code>、予備回線を <code>wanb</code> とします。ここで切り替えの対象にするのはIPv4だけです。IPv6のルールは変更しません。</p>
+<p><strong>予備回線の通信量を抑えたい場合は、IPv6側も確認してください。</strong> 両方のIPv6回線がmwan3で有効かつオンラインで、負荷分散ポリシー <code>balanced</code> を使っていると、光回線が正常でも予備回線に通信が流れる場合があります。</p>
+<h2 id="s1">まず、自動起動を確認する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>［システム］→［スタートアップ］で <code>mwan3</code> の行を探します。コミュニティファームウェアの新規導入時は、自動起動が無効です。ファームウェアを更新した場合もここを確認してください。</p>
+<figure><a class="zoomable" href="images/r5-startup.png" aria-label="拡大　起動スクリプトの一覧にあるmwan3の行。この例では「無効」と表示されている"><img loading="lazy" decoding="async" src="images/r5-startup.png" alt="起動スクリプトの一覧にあるmwan3の行。この例では「無効」と表示されている" width="2496" height="1415"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>起動スクリプトの一覧にあるmwan3の行。この例では「無効」と表示されている</figcaption></figure><p>自動起動の設定と、いまサービスが動いているかどうかは別です。まず有線LANから設定をバックアップし、ルーターの［ネットワーク］→［インターフェース］で2本の回線を用意します。両方に異なる経路メトリックを指定して、各回線が単独で使えることを確認します。</p>
+<h2 id="s2">mwan3でも予備回線が有効か<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［MultiWAN Manager］→［インターフェース］で、回線ごとの有効・無効も確認します。次の例では <code>wanb</code> が「いいえ」です。回線自体が利用可能でも、これではmwan3の切り替え先として使えません。</p>
+<figure><a class="zoomable" href="images/r5-mwan.png" aria-label="拡大　予備回線wanbの［有効］は「いいえ」。wanbの経路メトリックも未設定。IPv6用のwan6とwanb6はmwan3では無効"><img loading="lazy" decoding="async" src="images/r5-mwan.png" alt="予備回線wanbの［有効］は「いいえ」。wanbの経路メトリックも未設定。IPv6用のwan6とwanb6はmwan3では無効" width="2496" height="1162"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>予備回線wanbの［有効］は「いいえ」。wanbの経路メトリックも未設定。IPv6用のwan6とwanb6はmwan3では無効</figcaption></figure><h2 id="s3">443番の通信はどのルールに一致するか<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>［ネットワーク］→［MultiWAN Manager］→［ルール］を開きます。一覧を上から見ると、<code>default_rule_v4</code> より先に <code>https</code> というルールがあります。</p>
+<figure><a class="zoomable" href="images/r5-rule.png" aria-label="拡大　先頭のhttpsはTCP 443番用。httpsもdefault_rule_v4も、右の［アサイン済みポリシー］がbalancedになっている"><img loading="lazy" decoding="async" src="images/r5-rule.png" alt="先頭のhttpsはTCP 443番用。httpsもdefault_rule_v4も、右の［アサイン済みポリシー］がbalancedになっている" width="2496" height="1245"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>先頭のhttpsはTCP 443番用。httpsもdefault_rule_v4も、右の［アサイン済みポリシー］がbalancedになっている</figcaption></figure><p>この構成では、<code>https</code> も <code>default_rule_v4</code> も、指定されているポリシーは <code>balanced</code> です。</p>
+<p>もし <code>default_rule_v4</code> だけを光回線を優先する <code>wan_wanb</code> に変えたらどうなるでしょう。先に <code>https</code> に一致したTCP 443番の通信には、引き続き <code>balanced</code> が使われます。</p>
+<p><code>https</code> はルールの名前です。実際の条件はTCPの宛先ポート443番なので、HTTP/3で使うUDPの443番はこの行に一致しません。</p>
+<h2 id="s4">ポリシーが参照するメンバーを読む<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>［ポリシー］タブで <code>balanced</code> と <code>wan_wanb</code> を見比べます。</p>
+<figure><a class="zoomable" href="images/r5-policy.png" aria-label="拡大　ポリシーと所属メンバーの一覧。balancedとwan_wanbでは、予備回線に対応するメンバーが違う"><img loading="lazy" decoding="async" src="images/r5-policy.png" alt="ポリシーと所属メンバーの一覧。balancedとwan_wanbでは、予備回線に対応するメンバーが違う" width="2496" height="1367"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>ポリシーと所属メンバーの一覧。balancedとwan_wanbでは、予備回線に対応するメンバーが違う</figcaption></figure><p>名前が似ていますが、どの回線を優先するかは［メンバー］にあるメトリックで決まります。</p>
+<figure><a class="zoomable" href="images/r5-member.png" aria-label="拡大　メンバーの一覧。同じwanbを参照していても、メトリックが1のものと2のものがある"><img loading="lazy" decoding="async" src="images/r5-member.png" alt="メンバーの一覧。同じwanbを参照していても、メトリックが1のものと2のものがある" width="2496" height="1700"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>メンバーの一覧。同じwanbを参照していても、メトリックが1のものと2のものがある</figcaption></figure><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>ポリシー</th>
+<th>光回線側</th>
+<th>予備回線側</th>
+<th>両方とも利用可能なとき</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>balanced</code></td>
+<td><code>wan_m1_w3</code></td>
+<td><code>wanb_m1_w3</code></td>
+<td>同じ優先度で分散</td>
+</tr>
+<tr>
+<td><code>wan_wanb</code></td>
+<td><code>wan_m1_w3</code></td>
+<td><code>wanb_m2_w2</code></td>
+<td>光回線側を優先</td>
+</tr>
+</tbody></table>
+</div><p>メトリックが小さい回線が優先され、同じ優先度の回線が複数あるときに <code>Weight</code> が効きます。ここでいうメトリックはmwan3のメンバーに設定する値です。［インターフェース］で指定する経路のメトリックとは設定箇所も役割も異なります。</p>
+<figure><a class="zoomable" href="images/r5-edit-policy.png" aria-label="拡大　wan_wanbの編集画面。「最終手段」は選択したメンバーがすべて利用できないときの処理"><img loading="lazy" decoding="async" src="images/r5-edit-policy.png" alt="wan_wanbの編集画面。「最終手段」は選択したメンバーがすべて利用できないときの処理" width="2496" height="1357"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>wan_wanbの編集画面。「最終手段」は選択したメンバーがすべて利用できないときの処理</figcaption></figure><h2 id="s5">光回線を優先する設定に変える<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>［MultiWAN Manager］の［インターフェース］で、準備した <code>wanb</code> の［編集］を開き、監視先と障害判定の条件を確認します。<code>wan</code> と <code>wanb</code> の両方を有効にします。</p>
+<p>ここからはOpenWrt 25.12.7の仮想環境で、IPv4の通信だけを変更した例です。配布時の <code>https</code> はIPv6にも適用されるので、<code>https</code> のポリシーを変更するとIPv6の通信にも影響します。<strong>既存の <code>https</code> はそのまま残し、IPv4専用のルールを先に評価させます。</strong></p>
+<ol>
+<li>［ルール］の一覧の下に <code>https_v4</code> と入力して［追加］を選びます。</li>
+<li>［インターネット プロトコル］に［IPv4 のみ］、［プロトコル］に <code>tcp</code>、［宛先ポート］に <code>443</code> を指定します。</li>
+<li>元のルールと同じく［Sticky］は［はい］にします。［アサイン済みポリシー］で <code>wan_wanb</code> を選び、［保存］します。</li>
+</ol>
+<figure><a class="zoomable" href="images/v-https-form.png" aria-label="拡大　IPv4のTCP 443番を対象にしたhttps_v4。画面下のポリシーはwan_wanb"><img loading="lazy" decoding="async" src="images/v-https-form.png" alt="IPv4のTCP 443番を対象にしたhttps_v4。画面下のポリシーはwan_wanb" width="2100" height="1960"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>IPv4のTCP 443番を対象にしたhttps_v4。画面下のポリシーはwan_wanb</figcaption></figure><p>一覧右端の並べ替え用のハンドルを使い、<code>https_v4</code> を <code>https</code> より上に移します。次に <code>default_rule_v4</code> を編集して、こちらも <code>wan_wanb</code> に変更します。ほかに個別のルールがあれば、どれが先に一致するかも確認します。</p>
+<figure><a class="zoomable" href="images/v-https-order.png" aria-label="拡大　ルール変更後の一覧。先頭のhttps_v4と3行目のdefault_rule_v4だけがwan_wanbを参照している"><img loading="lazy" decoding="async" src="images/v-https-order.png" alt="ルール変更後の一覧。先頭のhttps_v4と3行目のdefault_rule_v4だけがwan_wanbを参照している" width="2100" height="1960"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>仮想環境 · OpenWrt 25.12.7</b>ルール変更後の一覧。先頭のhttps_v4と3行目のdefault_rule_v4だけがwan_wanbを参照している</figcaption></figure><p>この例では、IPv6に適用される <code>https</code> と <code>default_rule_v6</code> は <code>balanced</code> のままです。設定前の画面では <code>wan6</code> と <code>wanb6</code> はどちらもmwan3の対象外のため、このポリシーだけでIPv6の負荷分散が始まるわけではありません。IPv6も予備回線に切り替えたい場合は、IPv6側の両回線が利用できることを確認したうえで、この2件のポリシーも見直します。</p>
+<h2 id="s6">実際の切り替えで見ること<a class="anchor" href="#s6" aria-label="この見出しへのリンク">#</a></h2><p>ここまでの設定を確認してから［保存して適用］を選び、［システム］→［スタートアップ］でmwan3を有効にして起動します。すでに稼働中なら変更の適用時点で経路が変わる場合があります。回線を止められる時間帯に作業し、管理用LANから確認してください。</p>
+<ol>
+<li>両方の回線が正常なとき、テスト端末からIPv4で新しいTCP 443番の通信を開始します。両回線の送受信量を比較し、光回線側にテスト分の増加があるかを見ます。監視通信は待機中の予備回線でも発生します。</li>
+<li>光回線だけを切断し、［状態］→［MultiWAN Manager］で障害を検出するまで待ちます。新しい通信が予備回線を通るかを確認します。</li>
+<li>光回線を戻し、復帰を検出したら、まだテストしていない別の送信元から同じ通信を試します。</li>
+</ol>
+<p>追加した <code>https_v4</code> でも <code>sticky</code> が有効です。一定時間、同じ送信元からの新しい接続も前の回線を選ぶことがあります。Webサイトを変えても送信元は同じです。ほかの端末がなければ、設定された保持時間を過ぎてからもう一度試します。</p>
+<p>切り替え前から続いていた会議やVPNが維持されるかどうかは、別に確かめます。既存のセッションと、新たに開始した接続では結果が変わることがあります。</p>
+<h2 id="s7">予備回線が100%なのに、一部の端末だけ開けない<a class="anchor" href="#s7" aria-label="この見出しへのリンク">#</a></h2><p>上の設定画面はLN6001の実機と設定確認用の仮想環境で撮影しました。続いて、OpenWrt 25.12.7にmwan3 2.12.0-r3を入れ、独立した二つの仮想回線を使って切り替えを試しました。</p>
+<p>LANには端末AとBを用意し、障害前はAだけがTCP 443番へ接続しました。主回線のリンクは切らず、その先の監視先とWebサーバー役を停止しました。<code>mwan3 policies</code> で <code>wanb</code> が100%になってから、両端末で新しいTCP接続を試しました。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>TCP 443番のルール</th>
+<th>既に使っていたA</th>
+<th>初めて接続したB</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>sticky有効</td>
+<td>3回とも接続失敗</td>
+<td>3回とも予備回線</td>
+</tr>
+<tr>
+<td>sticky無効</td>
+<td>3回とも予備回線</td>
+<td>3回とも予備回線</td>
+</tr>
+</tbody></table>
+</div><p>この条件では、Aと主回線の対応が残っていました。ブラウザーを開き直しただけでは、初めてつなぐ端末と同じ条件にはなりません。別端末からの試験、固定時間が過ぎた後の再試行、ルールにある <code>sticky</code> の順に確認してください。</p>
+<p>IPv4のTCP 443番を使った閉じた回線での試験です。実回線での切り替え時間や、UDPを使うアプリの動作は別に確認します。<a href="lab/index.html">構成と試験条件</a></p>
+<p><a href="https://github.com/ikm-san/ln6001-community/blob/261230/patches/files/community/README.md">コミュニティファームウェアのmwan3の起動設定</a>　<a href="https://github.com/openwrt/luci/blob/e9b02e5a1ff68d3b64c14e07bf5ab9f177a3418a/applications/luci-app-mwan3/htdocs/luci-static/resources/view/mwan3/network/rule.js#L94-L105">mwan3のルール設定とStickyの指定</a></p>
+<p><a href="https://github.com/openwrt/packages/blob/24e15abf9ff3f2b8aee232ba410b4223fca73026/net/mwan3/files/etc/config/mwan3#L24-L32">初期状態のインターフェース</a>　<a href="https://github.com/openwrt/packages/blob/24e15abf9ff3f2b8aee232ba410b4223fca73026/net/mwan3/files/etc/config/mwan3#L114-L127">httpsと既定ルール</a></p>
+<p>参照した配布版　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/README.md">コミュニティ版 261230（OpenWrt SNAPSHOT）</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="22-filter.html"><small>前章　22</small>SuricataとAdblockを使う</a><a href="24-sqm.html"><small>次章　24</small>SQMの帯域と通話中の遅延</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">まず、自動起動を確認する</a></li><li><a href="#s2">mwan3でも予備回線が有効か</a></li><li><a href="#s3">443番の通信はどのルールに一致するか</a></li><li><a href="#s4">ポリシーが参照するメンバーを読む</a></li><li><a href="#s5">光回線を優先する設定に変える</a></li><li><a href="#s6">実際の切り替えで見ること</a></li><li><a href="#s7">予備回線が100%なのに、一部の端末だけ開けない</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

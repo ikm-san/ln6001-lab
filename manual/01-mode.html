@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>ONUとホームゲートウェイのどちらにつなぐか｜OpenWrtマニュアル</title><meta name="description" content="今あるWi-FiルーターのWANポートから、LANケーブルを1本たどる。つながっている機器の品番と、その機器につないだ端末が受け取るデフォルトゲートウェイを確認する。これで、交換する機器が担っていた仕事がわかる。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/01-mode.html"><meta property="og:title" content="ONUとホームゲートウェイのどちらにつなぐか｜OpenWrtマニュアル"><meta property="og:description" content="今あるWi-FiルーターのWANポートから、LANケーブルを1本たどる。つながっている機器の品番と、その機器につないだ端末が受け取るデフォルトゲートウェイを確認する。これで、交換する機器が担っていた仕事がわかる。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/01-mode.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group1">機器をつなぐ</a></nav><p class="category">01　/　42</p><h1>ONUとホームゲートウェイのどちらにつなぐか</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">最初に行う作業</a></li><li><a href="#s2">配線を決める</a></li><li><a href="#s3">Macで接続先を確認する</a></li><li><a href="#s4">二重ルーターで注意すること</a></li><li><a href="#s5">最後にWi-Fiをつなぐ</a></li><li><a href="#s6">このマニュアルの対象</a></li></ol></details><div class="copy"><p>今あるWi-FiルーターのWANポートから、LANケーブルを1本たどる。つながっている機器の品番と、その機器につないだ端末が受け取るデフォルトゲートウェイを確認する。これで、交換する機器が担っていた仕事がわかる。</p>
+<p>OpenWrtが初めてなら、<a href="37-architecture.html">MacがWebページを開くまでの通信</a>を先に読んでおくと、Wi-Fi、DHCP、DNS、ファイアウォールの役割がわかる。</p>
+<h2 id="s1">最初に行う作業<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>初めて使う場合は、今の配線を残して、次の表で完成時の構成を選ぶ。<strong>この段階では、増設する機器を家庭内LANにつながない。</strong> 機器同士の管理アドレスが重なったり、2台が同じLANでDHCPに応答したりするのを避けるためだ。</p>
+<ul>
+<li>ストックファームウェアから移行する場合は<a href="27-upgrade.html">初回導入</a>を済ませる。</li>
+<li>導入直後なら、MacとOpenWrtルーターをLANケーブルで直結し、<a href="02-login.html">LuCIにログイン</a>して<a href="03-system.html">管理用の設定</a>を済ませる。</li>
+<li>すでにコミュニティ版を使っていて、更新が目的なら<a href="26-backup.html">設定のバックアップ</a>と<a href="27-upgrade.html">アップグレード</a>へ進む。</li>
+</ul>
+<h2 id="s2">配線を決める<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>現在の状態</th>
+<th>これから使う構成</th>
+<th>次に開くページ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ONUの先に自分のルーターが1台。そこにプロバイダーの設定がある</td>
+<td>ONU → WAN。OpenWrtルーターで回線に接続する</td>
+<td><a href="04-wan.html">WANとIPoE</a></td>
+</tr>
+<tr>
+<td>ホームゲートウェイ（HGW）に有線で直結すると、端末がアドレスを取得してインターネットにも出られる</td>
+<td>HGWのLAN → APのLAN。HGWのDHCPとルーティングを使い続ける</td>
+<td><a href="06-ap.html">有線APにする</a></td>
+</tr>
+<tr>
+<td>HGWの内側に、カメラや仕事用のネットワークを独立させたい</td>
+<td>HGWのLAN → WAN。下流のOpenWrtルーターに別のサブネットを持たせる</td>
+<td><a href="05-lan.html">LANアドレスの変更</a></td>
+</tr>
+<tr>
+<td>光電話やテレビのために指定機器が必要</td>
+<td>指定機器を残す。HGWが回線の接続も担当しているか調べる</td>
+<td><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の確認</a></td>
+</tr>
+</tbody></table>
+</div><p>ONU一体型のHGWもある。光ファイバーが刺さっている機器の外観からは、IPv4 over IPv6の終端がどこにあるかまでは判断できない。レンタル機器の返却前に、契約書で機器指定とオプションの条件を確認する。</p>
+<h2 id="s3">Macで接続先を確認する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>Macを今のLANにつなぎ、ターミナルで次を実行する。会社のVPNが接続中なら、VPN経由の経路が表示されることがある。社内規程で切断できない場合は、家庭の端末で調べる。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">route -n get default | grep -E &#39;gateway:|interface:&#39;
+</code></pre>
+</div><p><code>gateway</code> がHGWの管理アドレスと一致するなら、通常のIPv4通信はそのHGWに向かう。APを増設してもここは変わらない。ルーターを追加して別のLANを作った場合、下流端末のゲートウェイは追加したルーターになる。</p>
+<h2 id="s4">二重ルーターで注意すること<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>上流が <code>192.168.1.0/24</code> なら、下流は例として <code>192.168.20.0/24</code> にする。WANとLANの両方に同じネットワークがあると、どちらのインターフェースから対象の機器へ送ればよいか決まらない。両段でIPv4のマスカレードを有効にすると、外部からの着信や一部のVPNには二段分の考慮が必要になる。</p>
+<p>もう一つ、<strong>下流から見ると上流の家庭内LANもWAN側にある</strong>。IoT端末にWANへの転送を許可すれば、HGWに直接接続したNASにも届くことがある。<a href="16-firewall.html">上位LANへの通信を止める</a>まで確認する。</p>
+<h2 id="s5">最後にWi-Fiをつなぐ<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>上の表で選んだ構成の手順に沿って、上流へ接続する。端末のデフォルトゲートウェイが想定どおりなら、<a href="07-wifi.html">SSIDと暗号化</a>を設定する。</p>
+<h2 id="s6">このマニュアルの対象<a class="anchor" href="#s6" aria-label="この見出しへのリンク">#</a></h2><p>以降はLN6001用の最新のOpenWrtコミュニティファームウェアを対象に、OpenWrt 25.x以降の日本語LuCIで説明する。機種共通の設定と、LN6001独自の画面を使う設定は、各章で区別する。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="index.html#contents"><small>目次</small>全42章を見る</a><a href="02-login.html"><small>次章　02</small>LuCIを開く、初回ログイン</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">最初に行う作業</a></li><li><a href="#s2">配線を決める</a></li><li><a href="#s3">Macで接続先を確認する</a></li><li><a href="#s4">二重ルーターで注意すること</a></li><li><a href="#s5">最後にWi-Fiをつなぐ</a></li><li><a href="#s6">このマニュアルの対象</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

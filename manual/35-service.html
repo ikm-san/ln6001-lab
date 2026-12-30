@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>自作スクリプトをprocdから起動し、止められるか確かめる｜OpenWrtマニュアル</title><meta name="description" content="SSHで起動したスクリプトを、ログアウトした後もOpenWrtルーターで動かしたい。最初に、LuCIの［スタートアップ］や /etc/init.d/ から起動と停止を管理できる形にする。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/35-service.html"><meta property="og:title" content="自作スクリプトをprocdから起動し、止められるか確かめる｜OpenWrtマニュアル"><meta property="og:description" content="SSHで起動したスクリプトを、ログアウトした後もOpenWrtルーターで動かしたい。最初に、LuCIの［スタートアップ］や /etc/init.d/ から起動と停止を管理できる形にする。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/35-service.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">35　/　42</p><h1>自作スクリプトをprocdから起動し、止められるか確かめる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">プログラムと起動手順を分ける</a></li><li><a href="#s2">起動する前と後で何が変わるか</a></li><li><a href="#s3">試験を終える</a></li></ol></details><div class="copy"><p>SSHで起動したスクリプトを、ログアウトした後もOpenWrtルーターで動かしたい。最初に、LuCIの［スタートアップ］や <code>/etc/init.d/</code> から起動と停止を管理できる形にする。</p>
+<p>ここではログへ1行記録し、最長30分待つだけのプログラムを使う。作業中にネットワークを変更せず、再起動時の自動起動も有効にしない。</p>
+<h2 id="s1">プログラムと起動手順を分ける<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><p>検証機で <code>/tmp/manual-reader</code> と <code>/etc/init.d/manualreader</code> が存在しないことを確認する。同名のファイルがある場合は上書きせず、両方の名前を変える。</p>
+<p><code>/tmp/manual-reader</code> の内容は次の3行だ。最後の <code>exec</code> でシェルを待機プロセスに置き換える。プログラム自身はバックグラウンドに移らず、procdから見える状態で動かす。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">#!/bin/sh
+logger -t manualreader &#39;start-lab&#39;
+exec sleep 1800
+</code></pre>
+</div><p>次は <code>/etc/init.d/manualreader</code> に保存する起動スクリプトだ。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">#!/bin/sh /etc/rc.common
+START=97
+USE_PROCD=1
+start_service() {
+    procd_open_instance
+    procd_set_param command /tmp/manual-reader
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_close_instance
+}
+</code></pre>
+</div><p><code>procd_open_instance</code> から <code>procd_close_instance</code> までが一つの実行単位だ。<code>command</code> に実行ファイルと引数を渡す。ここでは起動に失敗した際に再起動を繰り返さないよう、<code>respawn</code> は指定していない。</p>
+<h2 id="s2">起動する前と後で何が変わるか<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">chmod 700 /tmp/manual-reader /etc/init.d/manualreader
+/etc/init.d/manualreader status
+/etc/init.d/manualreader start
+/etc/init.d/manualreader status
+/etc/init.d/manualreader enabled &amp;&amp; echo enabled || echo disabled
+logread -e manualreader | tail -n 1
+</code></pre>
+</div><p><code>status</code> は停止中には成功以外の終了ステータスを返すことがある。各行を順番に実行する。実際に起動した後は、次のコマンドからも実行状態を確認できた。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">ubus call service list &#39;{&quot;name&quot;:&quot;manualreader&quot;}&#39; | jsonfilter -e &#39;@.manualreader.instances[*].running&#39;
+</code></pre>
+</div><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>status</th>
+<th>enabled</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>起動前</td>
+<td>inactive</td>
+<td>disabled</td>
+</tr>
+<tr>
+<td>start後</td>
+<td>running</td>
+<td>disabled</td>
+</tr>
+<tr>
+<td>stop後</td>
+<td>inactive</td>
+<td>disabled</td>
+</tr>
+</tbody></table>
+</div><p>手動で開始しても、次回起動時の設定は変わらなかった。常用する場合はプログラムを <code>/tmp</code> 以外の永続化される場所へ移し、<code>command</code> も変更する。サービスの起動順と回線開通の順序は一致するとは限らない。ネットワークを使う処理には、接続できなかった場合の動作も用意する。</p>
+<h2 id="s3">試験を終える<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">/etc/init.d/manualreader stop
+/etc/init.d/manualreader status
+</code></pre>
+</div><p><code>inactive</code> を確認してから、自分で作った2ファイルだけを削除する。本番用に残すものがあれば<a href="26-backup.html">バックアップ対象</a>を確認する。</p>
+<p><a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/system/procd/files/procd.sh">procdのシェル関数</a> ・ <a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/base-files/files/etc/rc.common">rc.common</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="34-capture.html"><small>前章　34</small>tcpdumpでWANとLANを見比べる</a><a href="36-status.html"><small>次章　36</small>アドレスを出さずに状態を確認</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">プログラムと起動手順を分ける</a></li><li><a href="#s2">起動する前と後で何が変わるか</a></li><li><a href="#s3">試験を終える</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

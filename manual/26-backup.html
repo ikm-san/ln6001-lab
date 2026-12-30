@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtルーターの設定をMacにバックアップする｜OpenWrtマニュアル</title><meta name="description" content="更新前に残したいのは、回線やWi-Fiの設定、DHCP予約、ファイアウォールのルールです。LuCIから一つのアーカイブにまとめてダウンロードできます。Macで中身の一覧を確認しておきましょう。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/26-backup.html"><meta property="og:title" content="OpenWrtルーターの設定をMacにバックアップする｜OpenWrtマニュアル"><meta property="og:description" content="更新前に残したいのは、回線やWi-Fiの設定、DHCP予約、ファイアウォールのルールです。LuCIから一つのアーカイブにまとめてダウンロードできます。Macで中身の一覧を確認しておきましょう。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/26-backup.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group5">更新・保守・開発</a></nav><p class="category">26　/　42</p><h1>OpenWrtルーターの設定をMacにバックアップする</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">設定を保存する</a></li><li><a href="#s2">自作ファイルをバックアップに含める</a></li><li><a href="#s3">SSHでファイルを一つだけ調べる</a></li><li><a href="#s4">どこに置くと、自動で入るのか</a></li><li><a href="#s5">パッケージの一覧とプログラム本体</a></li><li><a href="#s6">アーカイブの中にもファイルが入ったか</a></li><li><a href="#s7">追加したファイルをMacで確認する</a></li></ol></details><div class="copy"><p>更新前に残したいのは、回線やWi-Fiの設定、DHCP予約、ファイアウォールのルールです。LuCIから一つのアーカイブにまとめてダウンロードできます。Macで中身の一覧を確認しておきましょう。</p>
+<p>対象はLN6001用の最新のOpenWrtコミュニティファームウェアです。OpenWrt 25.x以降の日本語版LuCIを使います。</p>
+<h2 id="s1">設定を保存する<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>管理用のLANから［システム］→［バックアップ/フラッシュ］を開きます。</li>
+<li>［操作］タブの［アーカイブを生成］を押し、Macに保存します。ファイル名に機器名と日付を入れると、複数のルーターを管理するときに区別できます。</li>
+<li>Wi-FiのパスワードやVPNの秘密鍵を含む可能性があります。ほかの人が読めない場所に置き、添付ファイルとして送ったり、AIに丸ごと渡したりしないでください。</li>
+</ol>
+<figure><a class="zoomable" href="images/r5-flash.png" aria-label="拡大　［操作］タブの一番上にある［アーカイブを生成］で設定をダウンロードする"><img loading="lazy" decoding="async" src="images/r5-flash.png" alt="［操作］タブの一番上にある［アーカイブを生成］で設定をダウンロードする" width="2496" height="1250"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［操作］タブの一番上にある［アーカイブを生成］で設定をダウンロードする</figcaption></figure><p>Macのターミナルで保存先に移動し、ネットワーク設定のファイル名を確認します。<code>backup.tar.gz</code> は、保存したファイル名に読み替えてください。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">if tar -tzf backup.tar.gz &gt;/dev/null; then
+    tar -tzf backup.tar.gz | grep -E &#39;^(\./)?etc/config/network$&#39;
+else
+    echo &#39;アーカイブを読み取れません。再取得してください。&#39; &gt;&amp;2
+fi
+</code></pre>
+</div><p><code>etc/config/network</code> が表示されれば、その設定ファイルはアーカイブに含まれています。ここでは中身を展開していません。読み取れない場合や、必要なファイルが見当たらない場合は、更新前に対象を見直します。</p>
+<p>LuCIで設定を変更しただけなら、追加パッケージの有無を確認して<a href="27-upgrade.html">更新手順</a>に進めます。自分でスクリプトを追加した場合は、保存先によってはアーカイブから抜けます。以下の手順で確認します。</p>
+<h2 id="s2">自作ファイルをバックアップに含める<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>管理用のLANから［システム］→［バックアップ/フラッシュ］を開きます。上部にある［設定］タブを選び、［現在のバックアップファイルリストを表示］の［リストを開く］を押します。</p>
+<figure><a class="zoomable" href="images/r5-files.png" aria-label="拡大　［フラッシュ操作］の［設定］タブ。追加するパスを記入する欄と、現在の一覧を開くボタン"><img loading="lazy" decoding="async" src="images/r5-files.png" alt="［フラッシュ操作］の［設定］タブ。追加するパスを記入する欄と、現在の一覧を開くボタン" width="2496" height="1225"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>［フラッシュ操作］の［設定］タブ。追加するパスを記入する欄と、現在の一覧を開くボタン</figcaption></figure><p>一覧ではファイルのパスを確認します。パスワードや鍵の中身を表示する必要はありません。ファイル名や保存先にも管理上の情報が含まれるので、一覧のスクリーンショットをそのまま共有しないでください。</p>
+<h2 id="s3">SSHでファイルを一つだけ調べる<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>たとえば、自作ファイルのパスを <code>/srv/lan/probe.txt</code> とします。MacからOpenWrtルーターへSSHで接続し、次のコマンドを実行します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">sysupgrade -l | grep -Fx &#39;/srv/lan/probe.txt&#39;
+</code></pre>
+</div><p><code>-l</code> は英小文字のエルです。現在の設定でバックアップの対象になるファイルを列挙します。この操作でファームウェアは更新されません。</p>
+<p>何も表示されなければ、コマンド自体のエラーがないかを確認し、<code>ls -l /srv/lan/probe.txt</code> でファイルの存在とパスを調べます。ファイルがあるのに一覧に見当たらないときは、LuCIの［設定］タブに戻ります。</p>
+<p>シンボリックリンクなら、リンクの参照先も確認します。リンク名が一覧にあっても、参照先のファイルまで保存されるとは限りません。</p>
+<h2 id="s4">どこに置くと、自動で入るのか<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>OpenWrt 25.12.7の仮想環境にテストファイルを2個用意しました。最初に <code>sysupgrade -l</code> を実行し、次に <code>/etc/sysupgrade.conf</code> に <code>/srv/lan/probe.txt</code> を1行追加して同じ操作を繰り返しました。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>確認したファイル</th>
+<th>追加前</th>
+<th>追加後</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/etc/config/workflow-test</code></td>
+<td>対象</td>
+<td>対象</td>
+</tr>
+<tr>
+<td><code>/srv/lan/probe.txt</code></td>
+<td>対象外</td>
+<td>対象</td>
+</tr>
+<tr>
+<td><code>/usr/sbin/dnsmasq</code></td>
+<td>対象外</td>
+<td>対象外</td>
+</tr>
+</tbody></table>
+</div><p>LuCIから作業する場合も、既存の記述は残し、保存したいファイルの絶対パスを1行ずつ追記します。［保存］を押し、もう一度一覧を開いてください。再生成できる記録や一時ファイルをディレクトリごと含めると、バックアップが大きくなります。</p>
+<h2 id="s5">パッケージの一覧とプログラム本体<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p><code>sysupgrade -k -l</code> も試しました。今度は対象に <code>/etc/backup/installed_packages.txt</code> が加わりましたが、<code>/usr/sbin/dnsmasq</code> は入りません。<code>-k</code> で追加するのはインストール済みパッケージの一覧です。</p>
+<p><code>-k</code> は、そのコマンドで指定したときだけ有効です。ここで一覧を表示しても、次にLuCIからダウンロードするアーカイブの設定には引き継がれません。</p>
+<p>ファームウェア更新後にも必要な追加パッケージは、更新先のイメージに含まれているか、更新先に合うものをもう一度取得できるかを確認します。</p>
+<h2 id="s6">アーカイブの中にもファイルが入ったか<a class="anchor" href="#s6" aria-label="この見出しへのリンク">#</a></h2><p><code>sysupgrade -l</code> で調べられるのは、作成時に対象になるファイルです。別の検証環境で <code>/root/manual-lab/job</code> と <code>/etc/manual-lab/job.conf</code> を保存対象に指定し、<code>sysupgrade -k -b</code> で実際にアーカイブを作りました。次の三つは、展開したファイルと作成前のファイルがバイト単位で一致しました。</p>
+<ul>
+<li><code>/etc/config/manualdemo</code></li>
+<li><code>/root/manual-lab/job</code></li>
+<li><code>/etc/manual-lab/job.conf</code></li>
+</ul>
+<p>一時ファイルは含まれませんでした。設定を保存できても、そのスクリプトが使うプログラムや実行権限、起動条件が更新先でそろうかは、別に確認します。</p>
+<h2 id="s7">追加したファイルをMacで確認する<a class="anchor" href="#s7" aria-label="この見出しへのリンク">#</a></h2><p>対象の指定を変更したら、［操作］タブの［アーカイブを生成］でもう一度ダウンロードします。冒頭と同じく、<code>backup.tar.gz</code> は新しく保存したファイル名に読み替えてください。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">if tar -tzf backup.tar.gz &gt;/dev/null; then
+    tar -tzf backup.tar.gz | grep -E &#39;^(\./)?srv/lan/probe[.]txt$&#39;
+else
+    echo &#39;アーカイブを読み取れません。再取得してください。&#39; &gt;&amp;2
+fi
+</code></pre>
+</div><p>アーカイブを読み取れなければ再取得します。読み取れても対象ファイルが表示されない場合は、保存先とバックアップ対象の指定を見直してから、もう一度ダウンロードしてください。</p>
+<p>スクリプトの原本はMacにも残しておけば、ルーターの設定を丸ごと戻さずに、そのファイルだけを取り出せます。</p>
+<p><a href="https://github.com/openwrt/luci/blob/openwrt-25.12/modules/luci-mod-system/htdocs/luci-static/resources/view/system/flash.js">LuCIのバックアップ画面の処理</a>　<a href="https://github.com/openwrt/openwrt/blob/v25.12.7/package/base-files/files/sbin/sysupgrade">sysupgradeの処理</a></p>
+<p>参照した配布版　<a href="https://github.com/ikm-san/ln6001-community/blob/261230/README.md">コミュニティ版 261230（OpenWrt SNAPSHOT）</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="25-packages.html"><small>前章　25</small>apkでパッケージを追加・削除</a><a href="27-upgrade.html"><small>次章　27</small>初回導入とアップグレード</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">設定を保存する</a></li><li><a href="#s2">自作ファイルをバックアップに含める</a></li><li><a href="#s3">SSHでファイルを一つだけ調べる</a></li><li><a href="#s4">どこに置くと、自動で入るのか</a></li><li><a href="#s5">パッケージの一覧とプログラム本体</a></li><li><a href="#s6">アーカイブの中にもファイルが入ったか</a></li><li><a href="#s7">追加したファイルをMacで確認する</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>

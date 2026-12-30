@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>つながらないときの切り分け。Macから接続先まで順番にたどる｜OpenWrtマニュアル</title><meta name="description" content="Wi-Fiのアイコンが点いていても、DHCP、DNS、インターネット接続が全部動いているとは限らない。最初に、同じ端末でLuCIが開くか、同じLANの別の端末でも再現するかを確認する。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/31-diagnose.html"><meta property="og:title" content="つながらないときの切り分け。Macから接続先まで順番にたどる｜OpenWrtマニュアル"><meta property="og:description" content="Wi-Fiのアイコンが点いていても、DHCP、DNS、インターネット接続が全部動いているとは限らない。最初に、同じ端末でLuCIが開くか、同じLANの別の端末でも再現するかを確認する。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/31-diagnose.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group6">困ったときに調べる</a></nav><p class="category">31　/　42</p><h1>つながらないときの切り分け。Macから接続先まで順番にたどる</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">症状に近い行から始める</a></li><li><a href="#s2">端末が選んだ経路を調べる</a></li><li><a href="#s3">1段ずつ宛先を遠くする</a></li><li><a href="#s4">修正したら別の端末でもう一度試す</a></li></ol></details><div class="copy"><p>Wi-Fiのアイコンが点いていても、DHCP、DNS、インターネット接続が全部動いているとは限らない。最初に、同じ端末でLuCIが開くか、同じLANの別の端末でも再現するかを確認する。</p>
+<h2 id="s1">症状に近い行から始める<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>先に調べること</th>
+<th>手順</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LuCIのアドレスがわからない</td>
+<td>Macが使うルーターと物理配線</td>
+<td><a href="02-login.html">管理画面</a></td>
+</tr>
+<tr>
+<td>LANのアドレスを変えたら管理できない</td>
+<td>端末のリースと管理用サブネット</td>
+<td><a href="05-lan.html">LANの変更</a></td>
+</tr>
+<tr>
+<td>APにつなぐと時々アドレスが変わる</td>
+<td>DHCP、RAを配る機器の数</td>
+<td><a href="06-ap.html">AP設定</a></td>
+</tr>
+<tr>
+<td>SSIDは見えるが接続に失敗する</td>
+<td>暗号化方式と保存済み設定</td>
+<td><a href="07-wifi.html">Wi-Fi</a></td>
+</tr>
+<tr>
+<td>アドレスを手動にするとつながる</td>
+<td>DHCPの応答とリース範囲</td>
+<td><a href="09-dhcp.html">DHCP</a></td>
+</tr>
+<tr>
+<td>アドレスを指定すると開く</td>
+<td>利用中のDNSと問い合わせ結果</td>
+<td><a href="10-dns.html">DNS</a></td>
+</tr>
+<tr>
+<td>一部のWebサイトしか開かない</td>
+<td>同じサイトへのIPv4とIPv6</td>
+<td><a href="11-ipv6.html">IPv6</a></td>
+</tr>
+<tr>
+<td>2階のカメラだけ使えない</td>
+<td>タグ、PVID、SSIDの接続先</td>
+<td><a href="15-vlan.html">VLAN</a></td>
+</tr>
+<tr>
+<td>ゲストから家庭内機器が見える</td>
+<td>同一ブリッジか、上流LANか</td>
+<td><a href="16-firewall.html">転送制御</a></td>
+</tr>
+<tr>
+<td>VPNをつないでもNASが開かない</td>
+<td>端末側の経路とルーター側の転送</td>
+<td><a href="20-wireguard.html">WireGuard</a></td>
+</tr>
+<tr>
+<td>プロバイダーを切り替えたら一部の端末だけ失敗</td>
+<td>送信元ごとの経路選択</td>
+<td><a href="23-mwan.html">mwan3</a></td>
+</tr>
+<tr>
+<td>バックアップや動画送信中だけ遅い</td>
+<td>有線から測った負荷時の遅延</td>
+<td><a href="24-sqm.html">SQM</a></td>
+</tr>
+<tr>
+<td>大きな転送だけ止まる</td>
+<td>通信経路のMTUと通知の有無</td>
+<td><a href="40-mtu.html">パスMTU</a></td>
+</tr>
+<tr>
+<td>パッケージを追加できない</td>
+<td>書き込み先の容量と一時領域</td>
+<td><a href="39-storage.html">ストレージ</a></td>
+</tr>
+<tr>
+<td>設定は残っているがアドレスがない</td>
+<td>netifdのup、available、デバイス</td>
+<td><a href="38-netifd.html">稼働状態</a></td>
+</tr>
+<tr>
+<td>リースはあるのに機器が見つからない</td>
+<td>近隣テーブルと接続ポート</td>
+<td><a href="42-neigh.html">ARPとFDB</a></td>
+</tr>
+<tr>
+<td>SSHでログインできない</td>
+<td>管理用LANと認証方式</td>
+<td><a href="41-ssh.html">SSHの公開鍵</a></td>
+</tr>
+<tr>
+<td>再起動すると直る</td>
+<td>再起動前のログ、メモリー、稼働時間</td>
+<td><a href="30-logs.html">ログ</a></td>
+</tr>
+</tbody></table>
+</div><h2 id="s2">端末が選んだ経路を調べる<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>Macで次のコマンドを実行する。VPNや複数のネットワークに接続しているときは、デフォルト経路のほかに、目的の機器への経路も指定して確認する。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">route -n get default | grep interface
+route -n get 192.168.1.30 | grep interface
+</code></pre>
+</div><p>イーサネットかWi-Fiかは、<code>networksetup -listallhardwareports</code> で対応を確認する。機器識別情報を含むため、結果は手元で見る。iPhoneでWi-Fi経由だけを試すときは、モバイル通信やVPNの経路が紛れ込まない条件にする。</p>
+<h2 id="s3">1段ずつ宛先を遠くする<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li><strong>同じLANのルーター</strong>。ブラウザーでLuCIを開く。開けなければ、回線契約を調べる前に、アドレス、サブネット、Wi-Fiの所属先を確認する。ゲスト用のように管理アクセスを止めているLANでは、管理用LANへ移る。</li>
+<li><strong>LAN内のサービス</strong>。NASのアドレスとポートを指定する。応答があれば、次は名前でも試す。pingを返さない機器は、実際に使うポートを調べる。</li>
+<li><strong>DNS</strong>。端末が使っているDNSと、OpenWrtルーターを明示した問い合わせを比べる。ブラウザー独自のDNS設定がある場合はその差も見る。</li>
+<li><strong>外部の通信</strong>。IPv4とIPv6で同じURLに接続する。ルーター自身では成功し、配下の端末だけ失敗する場合は、LANへのアドレス配布、転送と戻り経路を調べる。</li>
+</ol>
+<h2 id="s4">修正したら別の端末でもう一度試す<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>たとえばDNSを直したら、手元のMacだけにDNSを手入力した状態を解除し、DHCPを取り直す。新しく接続した端末でも名前を引けたら、LANに配布する設定まで直ったことを確認できる。</p>
+<p>ファイアウォールを直した場合は、通したい接続と、引き続き遮断したい接続を両方試す。動いた設定を残す前に、診断のためだけに変えた設定を戻しておく。</p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="30-logs.html"><small>前章　30</small>ログと起動状態を時刻から追う</a><a href="32-reference.html"><small>次章　32</small>用語・ポート番号・コマンド早見表</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">症状に近い行から始める</a></li><li><a href="#s2">端末が選んだ経路を調べる</a></li><li><a href="#s3">1段ずつ宛先を遠くする</a></li><li><a href="#s4">修正したら別の端末でもう一度試す</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>
