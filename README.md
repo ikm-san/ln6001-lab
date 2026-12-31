@@ -6,7 +6,11 @@ Linksys Velop WRT Pro 7（LN6001 / MBE70WRT）向けの最新の **OpenWrt コ�
 
 [Suricata](https://suricata.io/)と[Emerging Threats Open](https://rules.emergingthreats.net/open/)を活用したネットワーク保護機能に対応。IoT機器やホームネットワーク向けに選定した検知ルールで、既知のマルウェア通信やボットネット活動、ネットワーク機器を狙う攻撃を検知します。機能を有効にすると、選定した高確度の検知ルールに基づいて不正な通信を自動遮断。不審な通信や遮断イベントは、ルーターの管理画面で確認できます。また、[Threat Intelligence Feeds (TIF) DNS Blocklist - mini version](https://github.com/hagezi/dns-blocklists#tifmini)を活用したWEBフィルタリングにてフィッシング詐欺、マルウェア、スパイウェアなどの悪意のあるドメインなどを自動的に遮断します。有料の脅威情報サブスクリプションは不要です。 ※IPS/IDS及びWebフィルタリング機能はインターネット設定実施後に有効化してください。
 
-LuCI の「ネットワーク」→「Wi-Fi セグメント」で、AI 機器用、IoT 機器用、ゲスト用、仕事用の Wi-Fi を個別に有効にできます。各ネットワークには専用の IPv4 サブネットがあり、インターネットへの接続を許可し、家庭内 LAN へのアクセスと端末同士の通信を制限します。ゲスト用には、接続時に利用者の同意を求める認証ページも設定できます。この機能を有効にすると、認証ページの停止中はゲストがインターネットを利用できません。
+LuCI の「ネットワーク」→「ネットワークの分離」で、AI 機器用、IoT 機器用、ゲスト用、仕事用の Wi-Fi を個別に有効にできます。各ネットワークには専用の IPv4 サブネットがあり、インターネットへの接続を許可し、家庭内 LAN へのアクセスと端末同士の通信を制限します。ゲスト用には、接続時に利用者の同意を求める認証ページも設定できます。この機能を有効にすると、認証ページの停止中はゲストがインターネットを利用できません。
+
+AI 機器と IoT 機器は、有線でも接続できます。親機と子機で、LAN1 と LAN3 の接続先をそれぞれ選べます。割り当てを変更したら、接続した機器の IP アドレスを再取得してください。管理用のパソコンには LAN2 を使います。IPv6 のプレフィックスが /64 の 1 つだけの場合は、メイン LAN で IPv6 を使い、AI と IoT は IPv4 でインターネットに接続します。
+
+メイン LAN のスマートフォンから IoT 機器を操作する場合は、親機の「ネットワーク」→「信頼する端末」で 2 台の MAC アドレスを登録し、「通信を許可する」にチェックを入れます。AirPlay や HomeKit の機器を探す場合は「スマートホーム機器の検出」にもチェックを入れ、「保存＆適用」を押します。どちらも初期設定では無効です。IoT 機器は応答できますが、メイン LAN への通信を開始できません。AI 機器は対象外です。同じネットワークへの接続が必要な機器は、スマートフォンと同じ LAN でお使いください。
 
 Suricata で検査する LAN ゾーンを選べます。IoT 機器だけを検査するには、LAN インターフェースの個別選択を解除し、LAN ゾーンで `IoT (ln_iot)` だけを選びます。適用後、メイン LAN が検査対象に含まれていないことを確認してください。通知のみの場合は IDS、検知ルールに応じて通信を遮断する場合は IPS を選びます。
 
@@ -25,7 +29,7 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 
 | 項目 | 内容 |
 | --- | --- |
-| バージョン | [270101](https://github.com/ikm-san/ln6001-community/releases/tag/270101) |
+| バージョン | [270102](https://github.com/ikm-san/ln6001-community/releases/tag/270102) |
 | 対応モデル | Linksys LN6001 / MBE70WRT |
 | OpenWrt | `SNAPSHOT 396cb9911d` |
 | Linux カーネル | `6.18.71` |
@@ -35,21 +39,21 @@ OpenWrt のコミュニティーと、LN6001 の開発・テストに協力し�
 
 | 現在のファームウェア | ダウンロード | 設定を保持する |
 | --- | --- | --- |
-| Linksys のストックファームウェア | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/270101/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | チェックを外す |
-| Community Firmware 261228 / 261230 / 261231 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/270101/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | チェックを入れたまま |
+| Linksys のストックファームウェア | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/270102/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | チェックを外す |
+| Community Firmware 261228 / 261230 / 261231 / 270101 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/270102/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | チェックを入れたまま |
 
-事前に[インストール手順（英語）](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/INSTALL.md)を読み、[SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/270101/SHA256SUMS) でダウンロードしたファイルを確認してください。
+事前に[インストール手順（英語）](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/INSTALL.md)を読み、[SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/270102/SHA256SUMS) でダウンロードしたファイルを確認してください。
 
 ### バックアップパーティションについて
 
-LN6001 には、OS 起動用のパーティションが 2 つあります。A 側からファームウェアを更新すると B 側に書き込まれ、次に B 側から更新すると A 側が上書きされます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/ROLLBACK.md)
+LN6001 には、OS 起動用のパーティションが 2 つあります。A 側からファームウェアを更新すると B 側に書き込まれ、次に B 側から更新すると A 側が上書きされます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/ROLLBACK.md)
 
 ### インストール・アップデート
 
 #### Linksys のストックファームウェアからの初回インストール
 
 1. ルーターが **LN6001 / MBE70WRT** であることを確認します。
-2. 設定のバックアップが必要な場合は保存し、ルーターに パソコンを有線で接続します。
+2. 設定のバックアップが必要な場合は保存し、ルーターにパソコンを有線で接続します。
 3. ストックファームウェアの LuCI で **システム → バックアップ / ファームウェア更新** を開きます。
 4. ファイル名の末尾が `-factory.bin` のファイルを選択し、**設定を保持する（Keep settings）** のチェックを外します。
 5. 更新を開始し、再起動が完了するまで電源を切らずに待ちます。
@@ -62,15 +66,15 @@ Wi-Fi のパスフレーズは管理者パスワードと異なる場合があ�
 
 #### Community Firmware からのアップデート
 
-261228、261230、261231 のいずれからでも 270101 に直接更新できます。LuCI の **システム → バックアップ / ファームウェア更新** で、ファイル名の末尾が `-sysupgrade.bin` のファイルを選びます。**設定を保持する（Keep settings）** にチェックを入れたまま更新してください。
+261228、261230、261231、270101 のいずれからでも 270102 に直接更新できます。LuCI の **システム → バックアップ / ファームウェア更新** で、ファイル名の末尾が `-sysupgrade.bin` のファイルを選びます。**設定を保持する（Keep settings）** にチェックを入れたまま更新してください。
 
 メッシュをお使いの場合は、子機の LAN1 と LAN3 からケーブルを抜き、管理用のパソコンを LAN2 に接続します。子機を先に更新し、親機に再接続してから親機を更新してください。ペアリングのやり直しは不要です。
 
-270101 では、マルチ WAN（mwan3）は標準で無効です。複数の回線をお使いの場合は、更新後に設定を確認してから **システム → スタートアップ** で有効にしてください。
+270102 では、マルチ WAN（mwan3）は標準で無効です。複数の回線をお使いの場合は、更新後に設定を確認してから **システム → スタートアップ** で有効にしてください。
 
 #### Linksys のストックファームウェアに戻すには
 
-LN6001-JP では、261230 以降の LuCI から Linksys のストックファームウェア 1.2.0.15 に戻せます。Linksys からダウンロードした `.img` ファイルをそのまま使います。Community Firmware の設定は消去されます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/ROLLBACK.md)
+LN6001-JP では、261230 以降の LuCI から Linksys のストックファームウェア 1.2.0.15 に戻せます。Linksys からダウンロードした `.img` ファイルをそのまま使います。Community Firmware の設定は消去されます。[復旧手順](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/ROLLBACK.md)
 
 ### Bluetooth を使ったメッシュの設定（LN6001-JP）
 
@@ -84,11 +88,13 @@ Bluetooth では近くの機器の所有者までは確認できません。1 �
 
 子機の「メッシュ」画面で LAN1 と LAN3 が「端末専用」と表示されたら、パソコンなどを有線で接続できます。LAN2 は子機の管理用です。親機と有線でつなぐ場合は、親機と 1 台目の子機の LAN4 同士を接続してください。LAN1 と LAN3 を親機につなぐとループが発生するおそれがあります。
 
-親機と子機の間の MLO 接続では、利用可能なチャンネルに応じて 5 GHz 帯で最大 160 MHz、6 GHz 帯で最大 320 MHz の帯域幅を使用できます。「ステータス」→「メッシュ」で、接続中の周波数帯、各帯域のチャンネル幅、Wi-Fi 設定の同期状況を確認できます。
+親機と子機の間の MLO 接続では、利用可能なチャンネルに応じて 5 GHz 帯で最大 160 MHz、6 GHz 帯で最大 320 MHz の帯域幅を使用できます。「ステータス」→「メッシュ」で、接続中の周波数帯、各帯域のチャンネル幅、Wi-Fi 設定の同期状況を確認できます。チャンネル幅の自動調整は初期設定では無効です。
 
 802.11k/v/r に対応しています。どのアクセスポイントにいつ切り替えるかは端末が判断します。
 
 ### SQM（CAKE）
+
+「ネットワーク」→「IPoE 向け SQM プリセット」に下りと上りの実測値を入力すると、設定する速度の目安を確認できます。
 
 初期設定では無効です。使う場合は、親機の LuCI で「ネットワーク」→「SQM QoS」を開きます。WAN インターフェースを確認し、下りと上りの速度をそれぞれ実測値より少し低い値に設定してから有効にしてください。単位は kbit/s です。子機では無効のままにします。
 
@@ -136,7 +142,11 @@ is required.
 
 **Enable IPS/IDS and web filtering after completing your Internet connection setup.**
 
-In LuCI, open **Network → Wi-Fi Segments** to enable separate Wi-Fi networks for AI devices, IoT devices, guests, and work. Each network has its own IPv4 subnet and allows Internet access while restricting access to your home LAN and communication between clients. You can also require guests to accept a prompt before going online. With this option enabled, guests lose Internet access if the captive portal stops.
+In LuCI, open **Network → Network segments** to enable separate Wi-Fi networks for AI devices, IoT devices, guests, and work. Each network has its own IPv4 subnet and allows Internet access while restricting access to your home LAN and communication between clients. You can also require guests to accept a prompt before going online. With this option enabled, guests lose Internet access if the captive portal stops.
+
+On either node, assign LAN1 or LAN3 to an enabled AI or IoT network for wired devices. Renew the device’s address after moving it. Keep LAN2 for management. If your provider delegates only one IPv6 /64, the main LAN keeps it. AI and IoT use IPv4 for Internet access in that case.
+
+To control an IoT accessory from a phone on the main LAN, open **Network → Trusted Devices** on the main router. Enter both MAC addresses and select **Allow access**. Select **Smart Home Discovery** if you need AirPlay or HomeKit discovery, then click **Save & Apply**. Both options are off by default. The phone can start TCP and UDP connections to the accessory on any port. The accessory can reply but cannot initiate connections to the main LAN. AI devices stay isolated. Keep accessories that require the same subnet on the same LAN as the phone.
 
 Choose which LAN zones Suricata inspects. For IoT-only inspection, clear individual LAN interface selections and choose only `IoT (ln_iot)` under LAN zones. Apply the settings and confirm the main LAN is absent from the active interfaces. Choose IDS for alerts or IPS to also block traffic that matches selected rules.
 
@@ -155,7 +165,7 @@ and everyone helping develop and test LN6001 support.
 
 | Item | Value |
 | --- | --- |
-| Version | [270101](https://github.com/ikm-san/ln6001-community/releases/tag/270101) |
+| Version | [270102](https://github.com/ikm-san/ln6001-community/releases/tag/270102) |
 | Supported models | Linksys LN6001 / MBE70WRT |
 | OpenWrt | `SNAPSHOT 396cb9911d` |
 | Linux kernel | `6.18.71` |
@@ -165,16 +175,16 @@ and everyone helping develop and test LN6001 support.
 
 | Current firmware | Download | Keep settings |
 | --- | --- | --- |
-| Stock Linksys firmware | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/270101/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | Off |
-| Community Firmware 261228 / 261230 / 261231 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/270101/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | On |
+| Stock Linksys firmware | [factory.bin](https://github.com/ikm-san/ln6001-community/releases/download/270102/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-factory.bin) | Off |
+| Community Firmware 261228 / 261230 / 261231 / 270101 | [sysupgrade.bin](https://github.com/ikm-san/ln6001-community/releases/download/270102/openwrt-qualcommbe-ipq95xx-linksys_ln6001-squashfs-sysupgrade.bin) | On |
 
-Read the [installation guide](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/INSTALL.md) and verify your download against [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/270101/SHA256SUMS).
+Read the [installation guide](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/INSTALL.md) and verify your download against [SHA256SUMS](https://github.com/ikm-san/ln6001-community/releases/download/270102/SHA256SUMS).
 
 ### Backup partition
 
 The LN6001 has two partitions for booting the operating system, A and B.
 Updating the firmware while running from partition A writes the update to
-partition B. The next update from B overwrites A. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/ROLLBACK.md).
+partition B. The next update from B overwrites A. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/ROLLBACK.md).
 
 ### Installation and updates
 
@@ -197,15 +207,15 @@ The Wi-Fi passphrase on the label can differ from the administrator password.
 
 #### Updating Community Firmware
 
-You can update directly from 261228, 261230, or 261231 to 270101. In LuCI, open **System → Backup / Flash Firmware**, select the file ending in `-sysupgrade.bin` and leave **Keep settings** checked.
+You can update directly from 261228, 261230, 261231, or 270101 to 270102. In LuCI, open **System → Backup / Flash Firmware**, select the file ending in `-sysupgrade.bin` and leave **Keep settings** checked.
 
 For an existing mesh, unplug LAN1 and LAN3 on the satellite and connect your management computer to LAN2. Update the satellite first. Once it rejoins, update the main router. The pairing is preserved.
 
-Multi-WAN (mwan3) is off by default in 270101. If you use multiple WAN connections, check your policies after updating and enable the service under **System → Startup**.
+Multi-WAN (mwan3) is off by default in 270102. If you use multiple WAN connections, check your policies after updating and enable the service under **System → Startup**.
 
 #### Returning to stock Linksys firmware
 
-On LN6001-JP, use LuCI in 261230 or later to upload the original Linksys 1.2.0.15 `.img` file unchanged. Restoring stock firmware clears Community settings. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/270101/patches/files/community/release/ROLLBACK.md).
+On LN6001-JP, use LuCI in 261230 or later to upload the original Linksys 1.2.0.15 `.img` file unchanged. Restoring stock firmware clears Community settings. See the [recovery guide](https://github.com/ikm-san/ln6001-community/blob/270102/patches/files/community/release/ROLLBACK.md).
 
 ### Bluetooth mesh pairing (LN6001-JP)
 
@@ -219,11 +229,13 @@ Add a second or third satellite one at a time. Within five minutes of each satel
 
 When **Status → Mesh** shows **Client devices only** for LAN1 and LAN3, use those ports for wired clients. LAN2 is for local management. To use wired backhaul, connect LAN4 on the main router to LAN4 on the first satellite. Connecting LAN1 or LAN3 back to the main network can create a loop.
 
-Depending on channel availability, the MLO link between the main router and satellite can use up to 160 MHz on 5 GHz and 320 MHz on 6 GHz. Open **Status → Mesh** to check the active bands, channel width for each band, and Wi-Fi settings sync status.
+Depending on channel availability, the MLO link between the main router and satellite can use up to 160 MHz on 5 GHz and 320 MHz on 6 GHz. Open **Status → Mesh** to check the active bands, channel width for each band, and Wi-Fi settings sync status. Automatic width adjustment is off by default.
 
 The mesh supports 802.11k/v/r. Each client decides when to switch access points.
 
 ### SQM with CAKE
+
+Open **Network → IPoE SQM presets** on the main router and enter your measured download and upload speeds to preview the suggested rates.
 
 SQM is off by default. On the main router, open **Network → SQM QoS** in LuCI. Check the WAN interface and set download and upload rates in kbit/s slightly below your measured speeds before enabling the queue. Leave SQM off on satellites.
 
