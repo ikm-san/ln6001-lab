@@ -1,54 +1,118 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>TailscaleでNASへの経路だけを広告する｜OpenWrtマニュアル</title><meta name="description" content="NASにTailscaleを入れられない場合、常時起動しているOpenWrtルーターにサブネットルーターを担当させると、外出先からNASのLAN側アドレスで接続できる。今回は自宅LANのうち 192.168.1.60 の1台だけを対象にする。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/21-tailscale.html"><meta property="og:title" content="TailscaleでNASへの経路だけを広告する｜OpenWrtマニュアル"><meta property="og:description" content="NASにTailscaleを入れられない場合、常時起動しているOpenWrtルーターにサブネットルーターを担当させると、外出先からNASのLAN側アドレスで接続できる。今回は自宅LANのうち 192.168.1.60 の1台だけを対象にする。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/21-tailscale.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
-<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group4">VPNと回線の運用</a></nav><p class="category">21　/　42</p><h1>TailscaleでNASへの経路だけを広告する</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">「ルートを受け入れる」を選んでも、自宅の経路は配られない</a></li><li><a href="#s2">自宅側で設定する</a></li><li><a href="#s3">外出先から確認する</a></li><li><a href="#s4">利用を止めるとき</a></li></ol></details><div class="copy"><p>NASにTailscaleを入れられない場合、常時起動しているOpenWrtルーターにサブネットルーターを担当させると、外出先からNASのLAN側アドレスで接続できる。今回は自宅LANのうち <code>192.168.1.60</code> の1台だけを対象にする。</p>
-<h2 id="s1">「ルートを受け入れる」を選んでも、自宅の経路は配られない<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><figure><a class="zoomable" href="images/r5-tailscale.png" aria-label="拡大　LN6001の［VPN］→［Tailscale］。経路の受け入れ、出口ノード、LANアクセスは個別の項目"><img loading="lazy" decoding="async" src="images/r5-tailscale.png" alt="LN6001の［VPN］→［Tailscale］。経路の受け入れ、出口ノード、LANアクセスは個別の項目" width="2496" height="1267"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b>LN6001 実機 · コミュニティ版 261230</b>LN6001の［VPN］→［Tailscale］。経路の受け入れ、出口ノード、LANアクセスは個別の項目</figcaption></figure><div class="table" role="region" aria-label="表" tabindex="0"><table>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f9faf6"><title>OpenWrtでTailscaleのサブネットルーターを設定する｜NASの1台分だけ経路を広告｜OpenWrtマニュアル</title><meta name="description" content="自宅のNASにTailscaleをインストールできなくても、外出先のMacから 192.168.10.20 で接続できます。自宅のOpenWrtルーターにTailscaleを設定し、NASのアドレスを1台分だけ広告します。"><link rel="canonical" href="https://ikm-san.github.io/ln6001-lab/manual/21-tailscale.html"><meta property="og:title" content="OpenWrtでTailscaleのサブネットルーターを設定する｜NASの1台分だけ経路を広告｜OpenWrtマニュアル"><meta property="og:description" content="自宅のNASにTailscaleをインストールできなくても、外出先のMacから 192.168.10.20 で接続できます。自宅のOpenWrtルーターにTailscaleを設定し、NASのアドレスを1台分だけ広告します。"><meta property="og:locale" content="ja_JP"><meta property="og:type" content="article"><meta property="og:url" content="https://ikm-san.github.io/ln6001-lab/manual/21-tailscale.html"><link rel="stylesheet" href="manual.css"><script defer src="reader.js"></script></head>
+<body id="top" class="chapter"><a class="skip" href="#main">本文へ移動</a><header class="topbar"><div class="wrap"><a class="brand" href="https://ikm-san.github.io/ln6001-lab/"><span class="mark" aria-hidden="true"></span>回線手帖</a><nav aria-label="マニュアル"><a href="index.html#contents">目次</a><a href="32-reference.html">早見表</a><a aria-label="マニュアルを検索" href="index.html#query"><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>検索</span></a></nav></div></header><main id="main" class="wrap"><article><header class="chaptertitle"><nav aria-label="現在地" class="trail"><a href="index.html">OpenWrtマニュアル</a><span>›</span><a href="index.html#group4">VPNと回線の運用</a></nav><p class="category">21　/　42</p><h1>OpenWrtでTailscaleのサブネットルーターを設定する｜NASの1台分だけ経路を広告</h1><p class="context">LN6001　コミュニティ版　／　OpenWrt 25.x以降</p></header><details class="local"><summary>この章の内容</summary><ol><li><a href="#s1">経路を広告する機器と、受け入れる機器</a></li><li><a href="#s2">先にアクセス許可を決める</a></li><li><a href="#s3">自宅のOpenWrtルーターを登録する</a></li><li><a href="#s4">LANへの転送はNASの443だけにする</a></li><li><a href="#s5">ルートをアドバタイズする</a></li><li><a href="#s6">利用者を外す場合と、経路を止める場合</a></li></ol></details><div class="copy"><p>自宅のNASにTailscaleをインストールできなくても、外出先のMacから <code>192.168.10.20</code> で接続できます。自宅のOpenWrtルーターにTailscaleを設定し、NASのアドレスを1台分だけ広告します。</p>
+<p>そのあとで、利用者の一人だけNASへの接続を止めたくなったらどうするか。経路の承認を外すと、同じ経路を使う全員が影響を受けます。この記事では、家族二人でNASを使い、そのうち一人だけを外すところまで扱います。</p>
+<h2 id="s1">経路を広告する機器と、受け入れる機器<a class="anchor" href="#s1" aria-label="この見出しへのリンク">#</a></h2><div class="table" role="region" aria-label="表" tabindex="0"><table>
 <thead>
 <tr>
+<th>設定する場所</th>
 <th>操作</th>
-<th>担当する機器・画面</th>
-<th>何が変わるか</th>
+<th>この例の対象</th>
 </tr>
 </thead>
 <tbody><tr>
+<td>自宅のルーター</td>
 <td>経路を広告する</td>
-<td>自宅のOpenWrtルーター</td>
-<td>このルーター経由で到達可能な宛先を知らせる</td>
+<td>NASの <code>192.168.10.20/32</code></td>
 </tr>
 <tr>
-<td>経路を承認する</td>
-<td>Tailscaleの管理画面</td>
-<td>その経路をtailnetで利用できるようにする</td>
+<td>管理画面のMachines</td>
+<td>広告された経路を承認する</td>
+<td>自宅のルーターが広告した1件</td>
 </tr>
 <tr>
+<td>外出先の端末</td>
 <td>経路を受け入れる</td>
-<td>持ち出す端末</td>
-<td>対象の宛先への通信をサブネットルーターへ送る</td>
+<td>NAS宛ての通信</td>
 </tr>
 <tr>
+<td>管理画面のAccess controls</td>
 <td>アクセスを許可する</td>
-<td>tailnetのアクセス制御と自宅側の設定</td>
-<td>誰がどのサービスを利用できるかを決める</td>
+<td>家族二人からNASのTCP 443へ</td>
+</tr>
+<tr>
+<td>自宅のファイアウォール</td>
+<td>LANへの転送を許可する</td>
+<td>TailscaleからNASのTCP 443へ</td>
 </tr>
 </tbody></table>
-</div><p>出口ノードは、端末のインターネット向け通信もその機器から出したいときに使う。NASにだけ接続する今回の構成では不要だ。</p>
-<h2 id="s2">自宅側で設定する<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><ol>
-<li><a href="09-dhcp.html">NASのアドレスを予約</a>し、ルーターから目的のサービスまで届くことを確かめる。</li>
-<li>Tailscaleの管理画面で、既存の許可と経路の自動承認を確認する。必要なユーザーまたは端末と、NASの必要なポートに絞る。広い許可が残っていれば、狭い許可を足しても制限はかからない。</li>
-<li>LN6001では［VPN］→［Tailscale］でサービスを有効にし、［アカウント設定］から利用するtailnetへ参加させる。認証用URLやキーは共有しない。</li>
-<li>IPv4転送と自宅側のファイアウォールを確認する。SSHから <code>cat /proc/sys/net/ipv4/ip_forward</code> を実行すると、転送が有効なら <code>1</code> が返る。</li>
-<li>広告する経路を指定する。既にほかの経路を広告している場合は、それらを残したまま追加する。</li>
-</ol>
-<p>SSHから設定する場合、次のコマンドは広告先リスト全体を置き換える。ほかの広告経路がない構成で実行する。LuCIで同じ項目を管理している場合は、その画面の設定と一致させ、サービスを再起動しても残るか確認する。</p>
-<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">tailscale set --advertise-routes=192.168.1.60/32
+</div><p>対象はOpenWrt 25.x以降。画面は本家OpenWrtのSNAPSHOTをベースにしたLinksys LN6001用<a href="https://github.com/ikm-san/ln6001-community/releases/tag/270102">コミュニティファームウェア270102</a>です。Tailscaleは組み込み済みです。自宅のWi-FiからNASのWeb画面を開き、<a href="09-dhcp.html">アドレスを固定</a>しておきます。NASが別のポートを使う場合は、以下の443をその番号に読み替えてください。</p>
+<h2 id="s2">先にアクセス許可を決める<a class="anchor" href="#s2" aria-label="この見出しへのリンク">#</a></h2><p>Tailscaleの同じネットワーク（tailnet）に、家族がそれぞれのアカウントで参加します。最初に管理者が［Access controls］で今のポリシーを控え、既存の <code>grants</code> と <code>acls</code> を確認します。全員に全宛先を許可するルールが残っていれば、狭い許可を追加しても制限はかかりません。今使っている管理経路は残し、影響範囲を確認してから広い許可を見直してください。</p>
+<p>［Users］から招待し、家族には本人のアカウントで参加してもらいます。［Machines］で各端末の所有者を確認します。［Access controls］で <code>family-nas</code> というグループを作り、利用する二人を登録します。</p>
+<p>Tailscaleの［Access controls］→［General access rules］で［Add rule］を開きます。［Source］に <code>family-nas</code>、［Destination］に <code>192.168.10.20</code> を指定し、［Port and protocol］はTCPの443番にします。プレビューでこの組み合わせだけが対象になっていることを確認し、［Save grant］を押します。<a href="https://tailscale.com/docs/reference/visual-editor">ビジュアルエディターの操作手順</a></p>
+<p>画面で保存したGrantは、ポリシーの <code>grants</code> 配列では次の1件に相当します。画面で設定した場合、下のJSONを追加で貼り付ける必要はありません。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-json">{
+  &quot;src&quot;: [&quot;group:family-nas&quot;],
+  &quot;dst&quot;: [&quot;192.168.10.20&quot;],
+  &quot;ip&quot;: [&quot;tcp:443&quot;]
+}
 </code></pre>
-</div><h2 id="s3">外出先から確認する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><p>管理画面の対象マシンで経路を承認する。外出先のMacやiPhoneでTailscaleを有効にし、自宅のWi-Fiを切ってNASのアドレスを指定する。Linuxクライアントで広告経路を使う場合は <code>tailscale set --accept-routes</code> の設定も確認する。</p>
-<ol>
-<li>許可した端末からNASの目的のポートへ接続する。</li>
-<li>同じ端末からNASの許可していないポートへ接続できないことを確認する。テスト先が自宅LANからは応答することも先に確かめる。</li>
-<li>許可していない端末からも同じNASへの新規接続を試す。許可した端末だけの結果で判断しない。</li>
+</div><p>この許可は人に対するものです。同じ利用者が登録したMacとiPhoneの両方が対象になり得ます。特定のMacだけを許可したい場合は、送信元をそのMacのTailscaleアドレスに限定し、別のグループ経由でも許可されていないか確認します。</p>
+<h2 id="s3">自宅のOpenWrtルーターを登録する<a class="anchor" href="#s3" aria-label="この見出しへのリンク">#</a></h2><ol>
+<li>設定をバックアップし、自宅のLANからLuCIを開きます。［VPN］→［Tailscale］→［一般設定］で［Tailscale サービスを有効化］を選び、［保存して適用］を押します。</li>
+<li>［アカウント設定］から［ログイン］を選び、自宅のtailnetに参加させます。認証用URLやキーは共有しないでください。</li>
+<li>［Machines］でルーターがオンラインになるのを確認します。これでルーターまでの準備ができました。NASはこの一覧には出てきません。</li>
 </ol>
-<p><code>/32</code> は経路の範囲を1台に限定する。TCP 443だけに絞るにはアクセス制御も必要だ。サブネットルーターでは通常、送信元NATが働くため、NAS側のログに自宅ルーターのアドレスが残ることがある。</p>
-<h2 id="s4">利用を止めるとき<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>対象経路の承認を外し、広告リストからその1件だけを削除する。今回の1件だけを広告していた場合は <code>tailscale set --advertise-routes=</code> で空にできる。外出先から既存の接続を切り、新規接続できなくなったことを確認する。</p>
-<p>この章はLN6001の設定画面とTailscaleの公開手順をもとにした。実際に使うtailnetでの経路承認や、外出先の端末からの接続には、その環境の管理権限と接続試験が必要になる。</p>
-<p><a href="https://tailscale.com/docs/features/subnet-routers">Tailscaleのサブネットルーター</a> ・ <a href="https://tailscale.com/docs/features/access-control/acls">Tailscaleのアクセス制御</a></p>
-</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="20-wireguard.html"><small>前章　20</small>WireGuardの経路と転送許可</a><a href="22-filter.html"><small>次章　22</small>SuricataとAdblockを使う</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">「ルートを受け入れる」を選んでも、自宅の経路は配られない</a></li><li><a href="#s2">自宅側で設定する</a></li><li><a href="#s3">外出先から確認する</a></li><li><a href="#s4">利用を止めるとき</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>
+<figure><a class="zoomable" href="images/vpn270102-ts-general.png" aria-label="拡大　一般設定の上部。［ルートを受け入れる］はほかの端末が広告した経路をこの機器で使う設定"><img loading="lazy" decoding="async" src="images/vpn270102-ts-general.png" alt="一般設定の上部。［ルートを受け入れる］はほかの端末が広告した経路をこの機器で使う設定" width="1160" height="1010"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b></b>一般設定の上部。［ルートを受け入れる］はほかの端末が広告した経路をこの機器で使う設定</figcaption></figure><h2 id="s4">LANへの転送はNASの443だけにする<a class="anchor" href="#s4" aria-label="この見出しへのリンク">#</a></h2><p>この版の［ファイアウォールを自動設定］は、TailscaleとLANの双方向の転送や、TailscaleからWANへの転送をまとめて設定します。今回必要なのはNASへの片方向の接続だけなので、ここでは押しません。</p>
+<ol>
+<li>［ネットワーク］→［インターフェース］で、デバイス <code>tailscale0</code> を使うインターフェースを追加します。名前は <code>tslink</code>、プロトコルは［アンマネージド］です。既にこのデバイスを設定済みなら、追加せず既存の設定を確認します。</li>
+<li>［ネットワーク］→［ファイアウォール］→［一般設定］で、<code>tslink</code> だけを含むゾーン <code>ts</code> を作ります。入力とゾーン内の転送は拒否、出力は許可。<code>lan</code> や <code>wan</code> への一括転送は追加しません。</li>
+<li>［トラフィック・ルール］で <code>TS-NAS</code> を追加します。IPv4で送信元を <code>ts</code>、宛先を <code>lan</code> の <code>192.168.10.20</code>、プロトコルをTCPだけにし、宛先ポート443を許可します。ほかに広い許可がないか確認し、保存して適用します。</li>
+</ol>
+<figure><a class="zoomable" href="images/vpn270102-ts-interface.png" aria-label="拡大　インターフェース名はtslink。Tailscaleが作ったデバイスtailscale0を選ぶ"><img loading="lazy" decoding="async" src="images/vpn270102-ts-interface.png" alt="インターフェース名はtslink。Tailscaleが作ったデバイスtailscale0を選ぶ" width="1100" height="690"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b></b>インターフェース名はtslink。Tailscaleが作ったデバイスtailscale0を選ぶ</figcaption></figure><figure><a class="zoomable" href="images/vpn270102-ts-nas.png" aria-label="拡大　TS-NASはtsからlanへの転送ルール。誰が使えるかは先ほどのGrantsで指定する"><img loading="lazy" decoding="async" src="images/vpn270102-ts-nas.png" alt="TS-NASはtsからlanへの転送ルール。誰が使えるかは先ほどのGrantsで指定する" width="1140" height="840"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b></b>TS-NASはtsからlanへの転送ルール。誰が使えるかは先ほどのGrantsで指定する</figcaption></figure><p>SSHで次を実行すると、IPv4転送とルールの反映を確認できます。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">cat /proc/sys/net/ipv4/ip_forward
+nft list chain inet fw4 forward_ts | grep -F &#39;TS-NAS&#39;
+</code></pre>
+</div><p>1行目は <code>1</code>、2行目の結果には <code>192.168.10.20</code> と <code>tcp dport 443</code> が含まれます。この例ではTailscaleの既定の送信元NATを使います。NASのアクセスログにルーターのLAN側アドレスが記録されることがあるので、利用者の区別にはNAS側のアカウントも使います。</p>
+<h2 id="s5">ルートをアドバタイズする<a class="anchor" href="#s5" aria-label="この見出しへのリンク">#</a></h2><p>［VPN］→［Tailscale］→［一般設定］を下にスクロールします。［ルートをアドバタイズ］に <code>192.168.10.20/32</code> を追加し、保存して適用します。ほかの経路がある場合は残します。インターネット向け通信は外出先の回線を使うので、出口ノードは使いません。</p>
+<figure><a class="zoomable" href="images/vpn270102-ts-routes.png" aria-label="拡大　［出口ノード］のすぐ下にある［ルートをアドバタイズ］。LAN全体を選ばずに1台分を直接入力できる"><img loading="lazy" decoding="async" src="images/vpn270102-ts-routes.png" alt="［出口ノード］のすぐ下にある［ルートをアドバタイズ］。LAN全体を選ばずに1台分を直接入力できる" width="1160" height="1010"><span><svg class="" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h6m-3-3v6M15.5 15.5 21 21"/><circle cx="10" cy="10" r="7.2"/></svg></span></a><figcaption><b></b>［出口ノード］のすぐ下にある［ルートをアドバタイズ］。LAN全体を選ばずに1台分を直接入力できる</figcaption></figure><p>画面下の「サイト間接続」の説明は、二つの拠点をつなぐ場合のものです。今回はNASへの転送を個別に設定するので、［ファイアウォールを自動設定］は押しません。自宅側で［ルートを受け入れる］を有効にする必要もありません。</p>
+<p>管理画面で［Machines］からルーターを選び、［Subnets］→［Review］でその経路を選択し、［Save］で承認します。経路の自動承認を設定している場合は、広告した時点で利用可能になることがあります。</p>
+<p>MacとiPhoneは通常、承認済みのサブネット経路を自動で受け入れます。Linuxクライアントで受け入れを有効にする場合は、ほかの広告経路も確認してから <code>sudo tailscale set --accept-routes</code> を実行します。自宅のルーターで［ルートを受け入れる］を選んでも、NASへの経路を広告したことにはなりません。</p>
+<h3>SSHで広告経路を管理する場合</h3>
+<p>LuCIで設定済みなら次のコマンドは不要です。CLIで広告する経路をこの1件だけにする場合は、次のように指定します。</p>
+<div class="snippet" role="region" aria-label="コード" tabindex="0"><pre><code class="language-sh">tailscale set --advertise-routes=192.168.10.20/32
+</code></pre>
+</div><p>このコマンドは広告リスト全体を置き換えます。ほかにも広告する経路があればカンマ区切りで併記します。コミュニティ版ではサービスの再起動時などにLuCIの保存値が反映されるので、設定する場所を決めておくと経路の消失を防げます。</p>
+<h2 id="s6">利用者を外す場合と、経路を止める場合<a class="anchor" href="#s6" aria-label="この見出しへのリンク">#</a></h2><p>家のWi-Fiを切り、二人が別々のアカウントでNASの画面を開けるか確認します。次に同じNASの別のポート、たとえばLANから応答するTCP 8443へ接続し、そちらは通らないことを確認します。</p>
+<p>一人だけの利用を止めるなら、<code>family-nas</code> からその人を外します。既存のセッションを閉じて新しく接続し、残した人だけがNASを開けることを確認します。</p>
+<p><strong>二人とも利用をやめるとき</strong>は、NAS用のGrantを削除して保存します。ほかのGrantやACLで同じアクセスを許可していないことも確認します。経路の承認だけを外すと、後日、別のルーターから同じ経路を広告したときに以前の許可が効くことがあります。</p>
+<p>［Machines］で経路の承認を外し、ルーターから今回の広告と <code>TS-NAS</code> の転送許可を削除します。CLIでこの経路しか広告していなければ <code>tailscale set --advertise-routes=</code> で空にできます。最後に、二人とも新しくNASに接続できないことを確かめます。</p>
+<p>次の表は、LN6001用のTailscaleとfirewall4を仮想環境で動かし、アカウントを分けた端末2台からNAS役のHTTPSサーバーに接続した結果です。管理サーバーには閉じた環境で動かせるHeadscaleを使いました。上で紹介したTailscaleの管理画面の操作は公式手順に沿っています。</p>
+<div class="table" role="region" aria-label="表" tabindex="0"><table>
+<thead>
+<tr>
+<th>変更したこと</th>
+<th>自分の端末</th>
+<th>家族の端末</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>二人をグループに登録</td>
+<td>接続可</td>
+<td>接続可</td>
+</tr>
+<tr>
+<td>家族だけを外す</td>
+<td>接続可</td>
+<td>接続不可</td>
+</tr>
+<tr>
+<td>家族を戻す</td>
+<td>接続可</td>
+<td>接続可</td>
+</tr>
+<tr>
+<td>NASへの経路の承認を外す</td>
+<td>接続不可</td>
+<td>接続不可</td>
+</tr>
+<tr>
+<td>同じ経路を再承認</td>
+<td>接続可</td>
+<td>接続可</td>
+</tr>
+</tbody></table>
+</div><p>表の上3行は、それぞれの条件で両端末から3回ずつ新しく接続した結果です。下2行では、経路の承認を外したあとと再承認したあとに、両端末からの接続可否を確認しました。</p>
+<p>自宅のLANから直接つなぐ場合の権限はNAS側で管理します。家族をグループから外しても、自宅のWi-Fi経由での利用や、端末に保存した写真には影響しません。</p>
+<p><a href="https://tailscale.com/docs/features/subnet-routers">Tailscaleのサブネットルーター</a> ・ <a href="https://tailscale.com/docs/reference/syntax/grants">Grantsの書式</a> ・ <a href="https://tailscale.com/docs/reference/syntax/policy-file">ポリシーファイル</a></p>
+</div><a class="up" href="#top">ページの先頭へ ↑</a><nav aria-label="章を移動" class="paging"><a href="20-wireguard.html"><small>前章　20</small>WireGuardの経路と転送許可</a><a href="22-filter.html"><small>次章　22</small>SuricataとAdblockを使う</a></nav></article><aside><nav class="toc" aria-label="この章の内容"><b>この章の内容</b><ol><li><a href="#s1">経路を広告する機器と、受け入れる機器</a></li><li><a href="#s2">先にアクセス許可を決める</a></li><li><a href="#s3">自宅のOpenWrtルーターを登録する</a></li><li><a href="#s4">LANへの転送はNASの443だけにする</a></li><li><a href="#s5">ルートをアドバタイズする</a></li><li><a href="#s6">利用者を外す場合と、経路を止める場合</a></li></ol><a href="#top" class="up">ページの先頭へ ↑</a></nav></aside></main><footer class="end"><div class="wrap"><div><b>回線手帖</b><a href="index.html">OpenWrtマニュアル</a></div><nav aria-label="関連リンク"><a href="https://ikm-san.github.io/ln6001-lab/#guides">回線別の設定</a><a href="https://github.com/ikm-san/ln6001-lab">配布ファイル</a><a href="https://github.com/ikm-san/ln6001-community">ソースコード</a></nav></div></footer><dialog id="viewer" aria-label="図の拡大"><div class="viewhead"><span>拡大表示</span><button id="zoom" type="button">2倍</button><button id="close" type="button" autofocus>閉じる</button></div><div class="plane" tabindex="0"><img alt=""></div><p></p></dialog></body></html>
